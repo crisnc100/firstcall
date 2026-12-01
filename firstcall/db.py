@@ -74,6 +74,9 @@ class Org(Base):
     slug: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(200))
 
+    demo_timing: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    demo_replay: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
 
 class Team(Base):
     __tablename__ = "teams"

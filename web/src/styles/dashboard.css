@@ -1,0 +1,119 @@
+.dashboard {
+  margin-top: 24px;
+  min-width: 0;
+}
+.dashboard-banner {
+  width: fit-content;
+  margin: 0 0 20px;
+  padding: 6px 10px;
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.dashboard-paper {
+  min-width: 0;
+  padding: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--paper-edge);
+}
+.dashboard-paper h2,
+.dashboard-paper h3 {
+  margin: 0 0 8px;
+  font-family: var(--face-label);
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.dashboard-paper h2,
+.dashboard-conversion h2 {
+  font-size: 1.6rem;
+}
+.dashboard-paper h3 {
+  font-size: 1.25rem;
+}
+.dashboard-paper :focus-visible {
+  outline-color: var(--ink);
+}
+.dashboard-caption {
+  margin: 6px 0 10px;
+  font-size: 0.9375rem;
+}
+.dashboard-conversion {
+  margin-top: 28px;
+}
+.dashboard-conversion > h2 {
+  margin: 0;
+}
+.dashboard .dashboard-figures {
+  display: block;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.dashboard-figures > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  border-top: 1px dashed var(--paper-rule);
+  padding-block: 6px;
+}
+.dashboard-figures :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dashboard-figures dt {
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.dashboard-figures dd {
+  flex-shrink: 0;
+  font: 600 0.8125rem var(--face-print);
+  text-align: right;
+  white-space: nowrap;
+}
+.dashboard-paper summary {
+  margin-top: 8px;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.dashboard .dashboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  box-shadow: none;
+}
+.dashboard-table :is(th, td) {
+  padding: 6px 4px;
+  text-align: right;
+}
+.dashboard-table thead th {
+  border-bottom: 2px solid var(--ink);
+  color: var(--paper-ink-soft);
+  font: 700 0.875rem var(--face-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dashboard-table tbody :is(th, td) {
+  border-width: 1px 0 0;
+  border-style: dashed;
+  border-color: var(--paper-rule);
+}
+.dashboard-table tbody th {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dashboard-table tbody td {
+  font: 500 0.75rem var(--face-print);
+  white-space: nowrap;
+}

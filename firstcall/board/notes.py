@@ -103,10 +103,10 @@ def add_note(
     # The model reads the note in its own job, after this commits, so saving a note never
     # waits on a model.
     session.add(Job(org_id=lead.org_id, note_id=note.id, kind=READ_NOTE_JOB))
-    return Added(note.id, _added(session, lead, note, action, now))
+    return Added(note.id, record_added(session, lead, note, action, now))
 
 
-def _added(
+def record_added(
     session: Session, lead: Lead, note: Note, action: str | None, now: datetime
 ) -> uuid.UUID | None:
     """The note's event and, if the person picked an action, its contact."""
@@ -184,7 +184,7 @@ def add_voice_note(
         )
     )  # fmt: skip
     session.add(Job(org_id=lead.org_id, note_id=note.id, kind=TRANSCRIBE_JOB))
-    return Added(note.id, _added(session, lead, note, action, now))
+    return Added(note.id, record_added(session, lead, note, action, now))
 
 
 def log_contact(

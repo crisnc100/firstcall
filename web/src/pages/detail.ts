@@ -4,14 +4,14 @@ import { api, ApiError, session, type LeadDetail, type MessageRow, type Team } f
 import { announce, h, link } from "../dom";
 import { fullTime, shortTime } from "../format";
 import { icon } from "../icons";
-import { categoryLabel, sourceLabel, statusLabel } from "../labels";
+import { categoryLabel, reasonWord, sourceLabel, statusLabel } from "../labels";
 import { busy, stateBadge, unbusy, waitTimer } from "../leadlist";
 import { EVERY_MS, loadFailed } from "../poller";
 import { navigate, type Cleanup } from "../router";
 import { setTitle } from "../shell";
 import { toast } from "../toast";
 import { allTeams } from "./lists";
-import { ACTION_WORD, reasonWord, workControls, workSections } from "./work";
+import { ACTION_WORD, workControls, workSections } from "./work";
 
 const BACK: Record<string, [string, (team: string) => string]> = {
   pool: ["/pool", (team) => `Back to ${team} pool`],
@@ -117,6 +117,8 @@ function sentence(
       const reason = reasonWord(typeof p.reason === "string" ? p.reason : null);
       return `Marked ${word}${reason ? ` (${reason.toLowerCase()})` : ""} by ${who("by")}`;
     }
+    case "lead.escalated":
+      return "Escalation triggered";
     case "lead.reopened": {
       const where = p.to === "pool" ? "to the pool" : "to its owner";
       if (p.reason === "buyer_wrote") return `Reopened ${where}: the buyer wrote again`;

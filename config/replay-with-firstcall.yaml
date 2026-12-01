@@ -1,0 +1,21 @@
+start: "2026-03-02T03:00:00Z"
+arrival_seconds: 54
+followup_minutes: [540]
+salespeople:
+  - name: Avery
+    claim_minutes: 1
+    contact_minutes: 4
+    contact_rate: 0.99
+    outcome_mix: {won: 20, lost: 30, open: 50}
+  - name: Jules
+    claim_minutes: 1.5
+    contact_minutes: 7
+    contact_rate: 0.99
+    voice: true
+    outcome_mix: {won: 10, lost: 35, open: 55}
+  - name: Mika
+    claim_minutes: 3
+    claim_rate: 0.98
+    contact_minutes: 10
+    contact_rate: 0.98
+    outcome_mix: {won: 15, lost: 25, open: 60}

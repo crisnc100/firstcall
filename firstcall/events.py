@@ -27,5 +27,8 @@ def write(
         payload=payload,
         cause=cause,
     )
+    replay_clock = session.info.get("replay_clock")
+    if replay_clock is not None:
+        event.created_at = replay_clock.now()
     session.add(event)
     return event

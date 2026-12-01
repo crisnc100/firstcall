@@ -1,0 +1,16 @@
+{
+  "mode": "pr",
+  "purpose": "Show a first-time visitor the sales and marketing problem first, then what Firstcall does and proof that it works: a problem-first front page, a leadership dashboard, and a public before-and-after results page from two scripted sales days.",
+  "mechanism": "firstcall/board/dashboard.py computes the dashboard from lead events: speed to lead (time to claim and first contact, median and 90th percentile, business and wall-clock minutes), lead flow, follow-through, conversion by source and team, and lost reasons. Team leads see their teams and admins see all (routes in firstcall/board/routes.py; page in web/src/dashboard.ts and web/src/pages/dashboard.ts). firstcall/demo/replay.py runs `firstcall demo replay` (firstcall/cli.py) for a given company and script over the seed-11 messages, on a ReplayClock whose time is written onto each lead event, so history shows scripted times. Two scripts exist: 'without a shared queue' (slow, missed claims) and 'with Firstcall'. Both use the same pipeline. Their reports are committed as web/src/front/replay-results.json and replay-with-firstcall.json and shown side by side at /results (web/results.html, web/src/front/results.ts) with a 'scripted salespeople, not real work' banner. A demo company (migration 0013_demo_company, demo_replay flag) gets demo timing: open all week, Late at 1.5 minutes and Very late at 4 minutes (firstcall/board/escalate.py, firstcall/core/escalation.py), labelled 'demo timing' on its pages. The front page headline (web/index.html) leads with the inbound-lead problem, with 'The AI reads. People decide.' second.",
+  "decisions": "Before and after on the same leads was chosen over one tuned day, so the page shows the problem and the fix; only salesperson behaviour differs, never the pipeline. Leads with no matched property go to Unassigned in both days and are explained rather than counted as dropped. The cost and value page and the walk-through animation were cut. A replay company is not yet inert to the background alert and reread passes (deferred to PR 6a).",
+  "readers": "README, docs/product-brief.md and docs/build-log.md: visitors and hiring managers. docs/adr: maintainers. Comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Leadership dashboard and access", "docs": ["README.md", "docs/product-brief.md"]},
+    {"behavior": "Scripted replay and the two scripts", "docs": ["README.md", "docs/build-log.md"]},
+    {"behavior": "Public before-and-after results page", "docs": ["README.md", "docs/product-brief.md"]},
+    {"behavior": "Demo timing", "docs": ["README.md"]},
+    {"behavior": "Problem-first front page", "docs": ["PRODUCT.md", "docs/product-brief.md"]}
+  ],
+  "untouchable": ["evals/**", "builds/**", "PRODUCT.md"]
+}

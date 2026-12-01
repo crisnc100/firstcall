@@ -5,11 +5,12 @@ from __future__ import annotations
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from email import policy
 from email.parser import BytesHeaderParser
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from firstcall.core import delivery
@@ -41,23 +42,24 @@ def delivery_key(source: Source, raw: bytes, headers: Mapping[str, str]) -> deli
     return delivery.for_json(raw, delivery_id)
 
 
-def _existing(session: Session, source: Source, key: delivery.DeliveryKey) -> uuid.UUID | None:
+def _existing(
+    session: Session, source: Source, key: delivery.DeliveryKey, received_at: datetime | None
+) -> uuid.UUID | None:
     if key.key is not None:
         return session.scalar(
             select(Message.id).where(
                 Message.source_id == source.id, Message.delivery_key == key.key
             )
         )
-    window = f"{int(delivery.WINDOW.total_seconds())} seconds"
+    now = func.clock_timestamp() if received_at is None else literal(received_at)
     return session.scalar(
         select(Message.id)
         .where(
             Message.source_id == source.id,
             Message.delivery_key.is_(None),
             Message.body_sha256 == key.body_sha256,
-            Message.received_at > text("clock_timestamp() - CAST(:window AS interval)"),
+            Message.received_at > now - delivery.WINDOW,
         )
-        .params(window=window)
         .order_by(Message.received_at.desc())
         .limit(1)
     )
@@ -73,11 +75,13 @@ def accept(
     raw: bytes,
     content_type: str,
     headers: Mapping[str, str],
+    *,
+    received_at: datetime | None = None,
 ) -> Accepted:
     key = delivery_key(source, raw, headers)
     with sessions.begin() as session:
         lock_all(session, [("delivery", str(source.id), key.key or key.body_sha256)])
-        existing = _existing(session, source, key)
+        existing = _existing(session, source, key, received_at)
         if existing is not None:
             return Accepted("duplicate_delivery", existing)
         message = Message(
@@ -90,6 +94,8 @@ def accept(
             delivery_key=key.key,
             status="received",
         )
+        if received_at is not None:
+            message.received_at = received_at
         session.add(message)
         session.flush()
         add_job(session, message)

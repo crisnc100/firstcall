@@ -41,3 +41,16 @@ export function categoryLabel(category: string | null | undefined): string {
 export function statusLabel(status: string): string {
   return STATUSES[status] ?? plain(status);
 }
+
+export const LOST_REASONS: [string, string][] = [
+  ["price", "Price"],
+  ["location", "Location"],
+  ["timing", "Timing"],
+  ["bought_elsewhere", "Bought elsewhere"],
+  ["not_ready", "Not ready to buy"],
+  ["unreachable", "Couldn't reach them"],
+  ["other", "Other"],
+];
+export function reasonWord(reason: string | null): string {
+  return LOST_REASONS.find(([code]) => code === reason)?.[1] ?? "";
+}

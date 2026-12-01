@@ -46,12 +46,51 @@ def _sessions() -> sessionmaker[Session]:
 
 
 @app.command("seed")
-def seed_command() -> None:
+def seed_command(
+    demo_timing: bool = typer.Option(False, help="Use short timers for the demo company"),
+) -> None:
     """Load the demo company from config/demo.yaml."""
     from firstcall.seed import seed
 
-    org_id = seed(_sessions())
+    org_id = seed(_sessions(), demo_timing=demo_timing)
     typer.echo(f"seeded org {org_id}")
+
+
+demo_app = typer.Typer(no_args_is_help=True, help="Run a scripted sales day.")
+app.add_typer(demo_app, name="demo")
+
+
+@demo_app.command("replay")
+def demo_replay(
+    company: str | None = typer.Option(None, help="Slug of an existing, empty demo company"),
+    script: Annotated[
+        Path | None, typer.Option(help="Replay script (default: config/replay.yaml)")
+    ] = None,
+    seed: int = typer.Option(11, help="Corpus and random seed: 7, 11 or 13"),
+) -> None:
+    """Print the dashboard as JSON. Without --company, use a throwaway demo company."""
+    import json
+
+    from firstcall.corpus.generate import GOLD_DIR, SEEDS
+    from firstcall.demo.replay import DEFAULT_SCRIPT, load_script, replay
+    from firstcall.evaluation.run import load_jsonl, throwaway_database
+    from firstcall.seed import seed as seed_demo
+    from firstcall.settings import Settings
+
+    if seed not in SEEDS:
+        raise typer.BadParameter(f"seed must be one of {SEEDS}")
+    try:
+        day = load_script(script or DEFAULT_SCRIPT)
+        rows = load_jsonl(GOLD_DIR / f"seed-{seed}" / "messages.jsonl")
+        if company is not None:
+            result = replay(_sessions(), company, day, rows, seed)
+        else:
+            with throwaway_database(Settings().database_url) as sessions:
+                seed_demo(sessions, demo_timing=True)
+                result = replay(sessions, "larkspur", day, rows, seed)
+    except (OSError, ValueError) as error:
+        raise typer.BadParameter(str(error)) from error
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
 
 
 @app.command("rotate-secret")

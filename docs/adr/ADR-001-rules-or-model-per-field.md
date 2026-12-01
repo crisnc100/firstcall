@@ -1,8 +1,8 @@
 # ADR-001: Rules or model, per field
 
 - **Status:** Prediction committed 2026-11-11, before any rules code or eval result exists.
-- **Result:** rules-only part recorded 2026-11-11 (see Result). The model and combined parts
-  are not recorded here yet.
+- **Result:** recorded on 2026-11-11 and 2026-11-12. Fixed rules ship for phone, email,
+  item, agent present and team. The combined method ships for name and category.
 
 ## Context
 Each message needs a buyer's phone, email and name, the item of interest, whether an agent
@@ -57,7 +57,12 @@ unseen layouts have 66.
 6. **Unseen: name below 0.60, phone and email each at least 5 points lower:** half held. Name
    is 0/66. Phone and email are 66/66 = 1.000 on unseen layouts, so they did not fall.
 7. **Unseen item within 5 points of seen:** held, 66/66 = 1.000.
-8. **The per-field choice:** not recorded here yet.
+8. **The per-field choice:** the prediction held for phone, email, name and team. It missed
+   item and category. Fixed rules scored 1.000 for item on seed 11. The combined method and
+   the model each scored 1.000 for category. The cheaper combined method ships. The final
+   methods read all 500 messages in the seed-13 confirm run without a wrong merge or attach.
+   [Seed 11 results](../../evals/reports/2026-11-12-model-seed-11.md) ·
+   [Seed 13 results](../../evals/reports/2026-11-12-confirm-seed-13.md)
 
 The seen layouts are labelled, and the rules were written for exactly those labels, so the
 seen scores say little about real mail. Unseen names show where rules stop: they know the
