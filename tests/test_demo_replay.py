@@ -18,7 +18,7 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 from playwright.sync_api import Browser, expect
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 from typer.testing import CliRunner
 
@@ -26,12 +26,13 @@ from firstcall.api import create_app
 from firstcall.board import accounts
 from firstcall.cli import app
 from firstcall.core.escalation import UNASSIGNED
-from firstcall.db import Alert, Followup, LeadEvent, Message, Org, Source, Team
-from firstcall.demo.replay import DEFAULT_SCRIPT, load_script
+from firstcall.db import Alert, Followup, Lead, LeadEvent, Message, Org, Source, Team
+from firstcall.demo.replay import DEFAULT_SCRIPT, Salesperson, Script, load_script, replay
 from firstcall.evaluation.run import throwaway_database
+from firstcall.pipeline.process import process
 from firstcall.seed import seed
-from tests.board_helpers import PASSWORD
-from tests.conftest import server_url
+from tests.board_helpers import PASSWORD, Board
+from tests.conftest import FakeClock, server_url
 from tests.test_front_page import _free_port
 from tests.test_front_page import browser as browser
 
@@ -41,8 +42,80 @@ WITH_SCRIPT = DEFAULT_SCRIPT.with_name("replay-with-firstcall.yaml")
 WITH_RESULTS = RESULTS.with_name("replay-with-firstcall.json")
 
 
-def happened(event: LeadEvent) -> datetime:
-    return datetime.fromtimestamp((event.id.int >> 80) / 1000, UTC)
+def test_replay_history_api_uses_the_scripted_action_times(
+    sessions: sessionmaker[Session],
+    clock: FakeClock,
+) -> None:
+    company = seed(sessions, demo_timing=True)
+    start = datetime(2026, 3, 2, 12, tzinfo=UTC)
+    script = Script(
+        start=start,
+        arrival_seconds=54,
+        followup_minutes=[22],
+        salespeople=[
+            Salesperson(
+                name="Avery",
+                claim_minutes=20,
+                contact_minutes=5,
+                contact_rate=1,
+                outcome_mix={"won": 1},
+            )
+        ],
+    )
+    rows = [
+        {
+            "id": f"history-{name}",
+            "source": "site-form",
+            "body": json.dumps({"name": name, "listing": listing, "message": "Is it available?"}),
+            "content_type": "application/json",
+            "headers": {},
+        }
+        for name, listing in (("Jamie Reed", "Cedar Point Lofts"), ("Morgan West", ""))
+    ]
+    replay(sessions, "larkspur", script, rows, seed=11)
+
+    board = Board(sessions, clock)
+    admin = board.user("history@firstcall.example", roles=["admin"])
+    client = board.signed_in(admin.email)
+    with sessions() as db:
+        lead_ids = {
+            lead.name: lead.id for lead in db.scalars(select(Lead).where(Lead.org_id == company))
+        }
+    expected = {
+        "Jamie Reed": [
+            ("lead.created", 0),
+            ("lead.escalated", 900),
+            ("lead.escalated", 900),
+            ("lead.claimed", 1200),
+            ("followup.created", 1320),
+            ("note.added", 1500),
+            ("contact.logged", 1500),
+            ("followup.done", 1500),
+            ("lead.outcome", 2700),
+        ],
+        "Morgan West": [("lead.created", 54), ("lead.escalated", 900)],
+    }
+    for name, actions in expected.items():
+        detail = client.get(f"/api/leads/{lead_ids[name]}")
+        assert detail.status_code == 200, detail.text
+        assert [
+            (event["type"], datetime.fromisoformat(event["at"]))
+            for event in detail.json()["events"]
+        ] == [(kind, start + timedelta(seconds=offset)) for kind, offset in actions]
+
+    message_id = board.pipe.form(
+        "site-form",
+        {"name": "Taylor Brooks", "listing": "Cedar Point Lofts"},
+    )
+    with sessions.begin() as db:
+        database_time = db.scalar(select(func.now()))
+        assert process(db, message_id, clock) == "lead_created"
+        lead_id = db.get_one(Message, message_id).lead_id
+        assert database_time is not None
+        assert database_time != clock.now()
+    detail = client.get(f"/api/leads/{lead_id}")
+    assert detail.status_code == 200, detail.text
+    assert datetime.fromisoformat(detail.json()["events"][0]["at"]) == database_time
 
 
 def clock_minutes(start: datetime, end: datetime, zone: str) -> float:
@@ -87,6 +160,8 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
     sources = {source.id: source.slug for source in db.scalars(select(Source))}
     messages = {str(msg.id): msg for msg in db.scalars(select(Message))}
     teams = {team.slug: team for team in db.scalars(select(Team).where(Team.org_id == company))}
+    listing_teams = {listing: team.slug for team in teams.values() for listing in team.items}
+    leads = {lead.id: lead for lead in db.scalars(select(Lead).where(Lead.org_id == company))}
     due_dates = {str(task.id): task.due_on for task in db.scalars(select(Followup))}
     source_leads: Counter[str] = Counter()
     source_wins: Counter[str] = Counter()
@@ -104,6 +179,11 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
         first_message = messages[created.payload["message_id"]]
         source = sources[first_message.source_id]
         team = created.payload["team"] or ""
+        assert first_message.extracted is not None
+        item = first_message.extracted["item"]
+        assert item in listing_teams or first_message.extracted["team_hint"] is None
+        assert team == listing_teams.get(item, "")
+        assert leads[created.lead_id].team_id == (teams[team].id if team else None)
         zone = teams[team].timezone if team else "UTC"
         source_leads[source] += 1
         team_leads[team] += 1
@@ -117,7 +197,7 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
             match event.type:
                 case "lead.claimed":
                     state = "owned"
-                    first_claim = first_claim or happened(event)
+                    first_claim = first_claim or event.created_at
                 case "lead.activity":
                     attached += 1
                     state = event.payload.get("to", state)
@@ -132,7 +212,7 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
                 case "followup.cancelled":
                     followups -= 1
                 case "followup.done":
-                    closed_date = happened(event).astimezone(ZoneInfo(zone)).date()
+                    closed_date = event.created_at.astimezone(ZoneInfo(zone)).date()
                     timely += closed_date <= due_dates[event.payload["followup_id"]]
                 case "note.added":
                     if event.payload["source"] == "voice":
@@ -140,10 +220,11 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
                 case "contact.logged":
                     contacts += 1
                     voice += event.payload["note_id"] in memos
-                    calls.append(happened(event))
+                    calls.append(event.created_at)
 
         if not team:
             assert state == "pool"
+            assert not any(event.type in {"lead.placed", "lead.moved_team"} for event in history)
         waiting += state == "pool"
         if state == "won":
             source_wins[source] += 1
@@ -230,6 +311,14 @@ def test_f41_all_dashboard_figures_match_the_event_history(
             assert 0 < numbers["followups"]["on_time"] < numbers["followups"]["total"]
         else:
             assert numbers["followups"]["on_time"] == 0 < numbers["followups"]["total"]
+            assert numbers["followups"]["total"] == 51
+            assert Counter(
+                db.scalars(
+                    select(Followup.state).where(
+                        Followup.org_id == company, Followup.state != "cancelled"
+                    )
+                )
+            ) == {"open": 51}
 
         unassigned = next(team["leads"] for team in numbers["teams"] if team["key"] == "")
         unassigned_alerts = list(
@@ -242,6 +331,10 @@ def test_f41_all_dashboard_figures_match_the_event_history(
             )
         )
         assert len(unassigned_alerts) == len(set(unassigned_alerts)) == unassigned
+        unassigned_leads = set(
+            db.scalars(select(Lead.id).where(Lead.org_id == company, Lead.team_id.is_(None)))
+        )
+        assert set(unassigned_alerts) == unassigned_leads
 
 
 def test_public_scripts_keep_inputs_fixed_and_improve_team_follow_through() -> None:
@@ -303,6 +396,8 @@ def test_f42_the_results_and_signed_in_dashboard_show_the_demo_banner(
         expect(page).to_have_url(f"{base}/results")
         expect(page.get_by_text(BANNER, exact=True)).to_be_visible()
         comparison = page.get_by_role("table", name="Scripted sales day comparison")
+        expect(comparison).to_be_visible()
+        assert comparison.evaluate("(table) => Number(getComputedStyle(table).opacity)") > 0
         expect(comparison.get_by_role("columnheader")).to_have_text(
             ["Measure", "Without a shared queue", "With Firstcall"]
         )
@@ -316,13 +411,40 @@ def test_f42_the_results_and_signed_in_dashboard_show_the_demo_banner(
             expect(row.get_by_role("cell")).to_have_text([before, after])
         expect(page.get_by_text("130 leads in each day", exact=False)).to_be_visible()
         expect(page.get_by_text("No real teams were measured.", exact=False)).to_be_visible()
-        for day in ("Without a shared queue", "With Firstcall"):
+        source_counts = {
+            "Without a shared queue": [
+                ["47", "6", "12.8%"],
+                ["274", "19", "6.9%"],
+                ["18", "2", "11.1%"],
+                ["46", "4", "8.7%"],
+            ],
+            "With Firstcall": [
+                ["47", "9", "19.1%"],
+                ["274", "30", "10.9%"],
+                ["18", "3", "16.7%"],
+                ["46", "8", "17.4%"],
+            ],
+        }
+        for day, figures in source_counts.items():
             details = page.locator("details.results-details").filter(
                 has_text=f"Full results · {day}"
             )
             details.locator("summary").first.click()
-            expect(details.get_by_role("table", name="By source")).to_be_visible()
-            details.locator("summary").first.click()
+            sources = details.get_by_role("table", name="By source")
+            expect(sources).to_be_visible()
+            names = ["Phone call", "Email", "Partner form", "Web form"]
+            expect(sources.get_by_role("rowheader")).to_have_text(names)
+            for name, counts in zip(names, figures, strict=True):
+                row = sources.get_by_role("row").filter(
+                    has=page.get_by_role("rowheader", name=name, exact=True)
+                )
+                expect(row.get_by_role("cell")).to_have_text(counts)
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        assert page.locator(".results-details[open] .dashboard-paper").evaluate_all(
+            "(panels) => panels.every((panel) => panel.scrollWidth <= panel.clientWidth)"
+        )
+        for summary in page.locator("details.results-details > summary").all():
+            summary.click()
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
 
         page.goto("/dashboard")
@@ -332,7 +454,8 @@ def test_f42_the_results_and_signed_in_dashboard_show_the_demo_banner(
         expect(page).to_have_url(f"{base}/dashboard")
         expect(page.get_by_text("Demo timing", exact=True)).to_be_visible()
         expect(page.get_by_text(BANNER, exact=True)).to_be_visible()
-        expect(page.get_by_role("table", name="Scripted sales day comparison")).to_have_count(0)
+        for day in source_counts:
+            expect(page.get_by_text(day, exact=True)).to_have_count(0)
         expect(page.get_by_role("table", name="By source")).to_be_visible()
         pool = json.loads(saved_report.read_text())["metrics"]["unclaimed"]
         waiting = page.get_by_text("Waiting for an owner", exact=True)
