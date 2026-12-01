@@ -1,0 +1,124 @@
+{
+  "banner": "Demo data: scripted salespeople, not real work",
+  "metrics": {
+    "duplicates_merged": 68,
+    "escalations": 806,
+    "followups": {
+      "on_time": 108,
+      "rate": 0.6101694915254238,
+      "total": 177
+    },
+    "leads": 385,
+    "lost_reasons": {
+      "bought_elsewhere": 7,
+      "location": 7,
+      "not_ready": 11,
+      "price": 8,
+      "timing": 11,
+      "unreachable": 9
+    },
+    "possible_duplicates": 48,
+    "sources": [
+      {
+        "key": "calls",
+        "leads": 47,
+        "name": "calls",
+        "rate": 0.14893617021276595,
+        "won": 7
+      },
+      {
+        "key": "inbox",
+        "leads": 274,
+        "name": "inbox",
+        "rate": 0.06204379562043796,
+        "won": 17
+      },
+      {
+        "key": "partner-form",
+        "leads": 18,
+        "name": "partner-form",
+        "rate": 0.05555555555555555,
+        "won": 1
+      },
+      {
+        "key": "site-form",
+        "leads": 46,
+        "name": "site-form",
+        "rate": 0.10869565217391304,
+        "won": 5
+      }
+    ],
+    "speed": {
+      "claim": {
+        "business": {
+          "median": 25.0,
+          "p90": 50.0
+        },
+        "wall": {
+          "median": 25.0,
+          "p90": 50.0
+        }
+      },
+      "contact": {
+        "business": {
+          "median": 469.0,
+          "p90": 565.0
+        },
+        "wall": {
+          "median": 470.0,
+          "p90": 565.0
+        }
+      }
+    },
+    "teams": [
+      {
+        "key": "",
+        "leads": 130,
+        "name": "Unassigned",
+        "rate": 0.0,
+        "won": 0
+      },
+      {
+        "key": "central",
+        "leads": 49,
+        "name": "Central",
+        "rate": 0.10204081632653061,
+        "won": 5
+      },
+      {
+        "key": "east",
+        "leads": 60,
+        "name": "East",
+        "rate": 0.1,
+        "won": 6
+      },
+      {
+        "key": "north",
+        "leads": 58,
+        "name": "North",
+        "rate": 0.10344827586206896,
+        "won": 6
+      },
+      {
+        "key": "south",
+        "leads": 50,
+        "name": "South",
+        "rate": 0.14,
+        "won": 7
+      },
+      {
+        "key": "west",
+        "leads": 38,
+        "name": "West",
+        "rate": 0.15789473684210525,
+        "won": 6
+      }
+    ],
+    "unclaimed": 130,
+    "voice": {
+      "count": 56,
+      "rate": 0.27860696517412936,
+      "total": 201
+    }
+  }
+}

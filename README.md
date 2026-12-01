@@ -47,6 +47,34 @@ uv run firstcall user add you@example.com --name "Your Name" --role admin --role
 uv run firstcall user password you@example.com   # asks for a password of 12 or more characters
 ```
 
+## Dashboard and demo results
+
+Open [the results page](http://localhost:8020/results) to see a scripted day. The public
+page uses a saved report from 500 made-up messages. In the signed-in app, open **Dashboard**
+to see your company's figures. Team leads see the teams they lead. Admins see the whole
+company. On a phone, open **Account** or **More** to find it.
+
+From a local checkout with Postgres running:
+
+```sh
+uv run firstcall demo replay --seed 11
+uv run firstcall demo replay --seed 11 > web/src/front/replay-results.json
+```
+
+The replay uses fixed rules to read messages and prints dashboard figures as JSON. By default
+it creates and removes a temporary database. The second command refreshes the public page's
+saved report. Build the web pages again to see it.
+
+For a signed-in demo on a fresh local database, run `uv run alembic upgrade head`, then
+`uv run firstcall seed --demo-timing`.
+This gives that company short timers and opening hours from 00:00 to 23:59 every day. Team
+leads are alerted at 1½ business minutes and admins at 4. The app displays **Demo timing**.
+To fill the empty company with a scripted day, run
+`uv run firstcall demo replay --company larkspur --script config/replay.yaml`. This keeps the
+leads for the board and discards their outgoing alerts.
+
+[Product brief](docs/product-brief.md) · [Build log](docs/build-log.md)
+
 ## The board
 
 - **Who signs in.** Salespeople and team leads belong to teams and see their teams' pools

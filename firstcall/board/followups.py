@@ -148,12 +148,17 @@ def _rules(team: Team) -> tuple[Hours, cadence.Cadence]:
     return hours_from(team.business_hours, team.timezone), cadence.cadence_from(team.cadence)
 
 
-def run_nightly(sessions: sessionmaker[Any], clock: Clock) -> dict[str, int]:
+def run_nightly(
+    sessions: sessionmaker[Any], clock: Clock, *, org_id: uuid.UUID | None = None
+) -> dict[str, int]:
     """Run every team whose local time has reached 05:00 and that has not run today."""
     now = clock.now()
     done = {"teams": 0, "opened": 0, "errors": 0}
     with sessions() as session:
-        teams = list(session.scalars(select(Team).order_by(Team.slug)))
+        query = select(Team).order_by(Team.slug)
+        if org_id is not None:
+            query = query.where(Team.org_id == org_id)
+        teams = list(session.scalars(query))
     for team in teams:
         try:
             hours, plan = _rules(team)

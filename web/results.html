@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="See Firstcall’s dashboard for a scripted day of sales leads." />
+    <title>Replay results · Firstcall</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to results</a>
+    <header class="top">
+      <a class="mark" href="/">Firstcall</a>
+      <nav aria-label="Page">
+        <ul>
+          <li><a href="/#notes">How it works</a></li>
+          <li><a href="/#proof">Proof</a></li>
+          <li><a href="/signin">Team sign-in</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main class="results-page" id="main">
+      <h1>One day on the rail</h1>
+      <p class="lede">
+        Firstcall processed 500 made-up messages. The script decided when salespeople claimed
+        leads, who they contacted and how each deal ended.
+      </p>
+      <div id="results"></div>
+    </main>
+    <script type="module" src="/src/front/results.ts"></script>
+  </body>
+</html>

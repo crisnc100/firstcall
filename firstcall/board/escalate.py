@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
+from firstcall import events
 from firstcall.board import alerts
 from firstcall.board.leads import team_hours
 from firstcall.core import escalation
@@ -37,7 +38,7 @@ def _team_rules(team: Team) -> tuple[Hours, dict[str, float]]:
     return team_hours(team), escalation.overrides_from(team.escalation or {})
 
 
-def escalate(sessions: sessionmaker[Any], clock: Clock) -> int:
+def escalate(sessions: sessionmaker[Any], clock: Clock, *, org_id: uuid.UUID | None = None) -> int:
     """Fire every level that is due. Each (lead, level, stay) is stored once, so a second
     tick, or two schedulers at once, alert nobody twice. A team whose hours or minutes do
     not read is logged and skipped, so one bad config cannot stop the others. Returns how
@@ -46,15 +47,21 @@ def escalate(sessions: sessionmaker[Any], clock: Clock) -> int:
     fired_count = 0
     with sessions.begin() as session:
         rules: dict[uuid.UUID, tuple[Hours, dict[str, float]]] = {}
-        for team in session.scalars(select(Team)):
+        teams = select(Team)
+        demo_orgs = select(Org.id).where(Org.demo_timing)
+        leads = select(Lead).where(Lead.deleted_at.is_(None))
+        if org_id is not None:
+            teams = teams.where(Team.org_id == org_id)
+            demo_orgs = demo_orgs.where(Org.id == org_id)
+            leads = leads.where(Lead.org_id == org_id)
+        for team in session.scalars(teams):
             try:
                 rules[team.id] = _team_rules(team)
             except (ValueError, KeyError, TypeError) as error:
                 log.error("team %s skipped by escalation: %s", team.slug, error)
-        demos = set(session.scalars(select(Org.id).where(Org.demo_timing)))
+        demos = set(session.scalars(demo_orgs))
         pool = session.scalars(
-            select(Lead)
-            .where(Lead.state == "pool", Lead.deleted_at.is_(None))
+            leads.where(Lead.state == "pool")
             .order_by(Lead.arrival_at)
             .with_for_update(skip_locked=True)
         )
@@ -70,12 +77,7 @@ def escalate(sessions: sessionmaker[Any], clock: Clock) -> int:
             )
             fired_count += _fire(session, lead, due, stay, now)
         owned = session.scalars(
-            select(Lead)
-            .where(
-                Lead.state == "owned",
-                Lead.uncontacted_since.is_not(None),
-                Lead.deleted_at.is_(None),
-            )
+            leads.where(Lead.state == "owned", Lead.uncontacted_since.is_not(None))
             .order_by(Lead.uncontacted_since)
             .with_for_update(skip_locked=True)
         )
@@ -124,5 +126,6 @@ def _fire(
         fired += 1
         kind = f"escalation:{level.name}"
         cause = f"{kind}:{stay.isoformat()}"
+        events.write(session, lead, "lead.escalated", cause, {"level": level.name}, now)
         alerts.queue(session, lead, kind, cause, _audience(session, lead, level), now)
     return fired

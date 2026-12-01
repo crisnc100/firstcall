@@ -693,3 +693,15 @@ h3 {
   font-size: clamp(1.5rem, 3vw, 2.5rem);
   text-wrap: wrap;
 }
+
+.results-page {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 56px) var(--gutter) 64px;
+}
+.results-page .dashboard-paper h2,
+.results-page .dashboard-paper h3,
+.results-page .dashboard-conversion h2 {
+  line-height: 1.15;
+  text-wrap: wrap;
+}

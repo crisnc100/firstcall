@@ -25,6 +25,8 @@
 .dashboard-paper h2,
 .dashboard-paper h3 {
   margin: 0 0 8px;
+  font-family: var(--face-label);
+  line-height: 1.15;
   text-transform: uppercase;
 }
 .dashboard-paper h2,
@@ -47,8 +49,11 @@
 .dashboard-conversion > h2 {
   margin: 0;
 }
-.dashboard-figures {
+.dashboard .dashboard-figures {
+  display: block;
   margin: 0;
+  padding: 0;
+  box-shadow: none;
 }
 .dashboard-figures > div {
   display: flex;
@@ -58,8 +63,19 @@
   border-top: 1px dashed var(--paper-rule);
   padding-block: 6px;
 }
-.dashboard-figures dd {
+.dashboard-figures :is(dt, dd) {
   margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dashboard-figures dt {
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.dashboard-figures dd {
+  flex-shrink: 0;
   font: 600 0.8125rem var(--face-print);
   text-align: right;
   white-space: nowrap;

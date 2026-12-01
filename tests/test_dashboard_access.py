@@ -84,3 +84,38 @@ def test_demo_timing_runs_at_night_on_sunday(
             "team_still_unclaimed",
             "unassigned_still",
         }
+
+
+def test_completed_followup_keeps_the_original_teams_due_date_after_a_move(
+    sessions: sessionmaker[Session],
+    clock: FakeClock,
+) -> None:
+    from firstcall.board.followups import run_nightly
+
+    board = Board(sessions, clock)
+    board.user("admin@larkspur.example", ["admin"])
+    board.user("seller@larkspur.example", teams={"north": "salesperson"})
+    admin = board.signed_in("admin@larkspur.example")
+    seller = board.signed_in("seller@larkspur.example")
+    lead = board.lead("north")
+    board.set_lead(lead, arrival_at=clock.now(), pool_since=clock.now())
+    assert seller.post(f"/api/leads/{lead}/claim").status_code == 200
+    assert run_nightly(sessions, clock)["opened"] == 1
+
+    # Tuesday in New York, Monday in Denver.
+    clock.current = datetime(2026, 3, 3, 5, 30, tzinfo=UTC)
+    assert (
+        seller.post(
+            f"/api/leads/{lead}/notes", json={"text": "Called the buyer.", "action": "call"}
+        ).status_code
+        == 201
+    )
+    assert (
+        admin.post(
+            f"/api/leads/{lead}/move", json={"team_id": str(board.teams["west"])}
+        ).status_code
+        == 200
+    )
+    result = admin.get("/api/dashboard").json()["metrics"]
+    assert result["followups"] == {"on_time": 0, "total": 1, "rate": 0.0}
+    assert [row["key"] for row in result["teams"]] == ["west"]

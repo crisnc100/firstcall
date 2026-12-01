@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Sales and marketing leaders.** Leads arrive in separate inboxes, forms and call services. These visitors want to see where leads get lost, who responded and how long it took.
-- **Sales teams that get leads from many places:** salespeople, team leads, monitors and admins. They use the signed-in app every day: the board, lead detail, inbox and alerts.
+- **Sales teams that get leads from many places:** salespeople, team leads, monitors and admins. They use the signed-in app every day: the board, lead detail, inbox and alerts. Team leads and admins also see the dashboard.
 
 ## Product Purpose
 
@@ -25,7 +25,7 @@ The AI reads; people decide. Fixed rules handle every field they can. When the m
 - People sign in to a board. A new lead waits in its team's pool with a timer and an urgency label (New, Waiting, Late, Very late). The first person to press Claim owns it; a teammate who is too late sees "Already claimed by a teammate". Team leads are alerted when a lead turns Late.
 - Leads with no team wait in Unassigned; vendor, support and spam messages go to the Not-a-lead tray, where a monitor can rescue one.
 - Alerts go to an in-app inbox, email digests and web push.
-- Not yet built: the leadership dashboard, the hosted beta (with a paste-an-email preview) and CRM events. There is a public front page with a client-side demo (made-up leads, no backend), and no hosted live app yet.
+- The public front page has four leads a visitor can claim. The results page shows a scripted day with made-up leads and salespeople. The hosted beta and delivery to customer relationship management (CRM) systems are planned.
 
 ## Capabilities and Constraints
 

@@ -117,6 +117,8 @@ function sentence(
       const reason = reasonWord(typeof p.reason === "string" ? p.reason : null);
       return `Marked ${word}${reason ? ` (${reason.toLowerCase()})` : ""} by ${who("by")}`;
     }
+    case "lead.escalated":
+      return "Escalation triggered";
     case "lead.reopened": {
       const where = p.to === "pool" ? "to the pool" : "to its owner";
       if (p.reason === "buyer_wrote") return `Reopened ${where}: the buyer wrote again`;
