@@ -49,21 +49,22 @@ uv run firstcall user password you@example.com   # asks for a password of 12 or 
 
 ## Dashboard and demo results
 
-Open [the results page](http://localhost:8020/results) to see a scripted day. The public
-page uses a saved report from 500 made-up messages. In the signed-in app, open **Dashboard**
+Open [the results page](http://localhost:8020/results) to compare two scripted sales days.
+Both use the same 500 made-up messages. The scripts vary how quickly and how often people
+claim and contact leads. In the signed-in app, open **Dashboard**
 to see your company's figures. Team leads see the teams they lead. Admins see the whole
 company. On a phone, open **Account** or **More** to find it.
 
 From a local checkout with Postgres running:
 
 ```sh
-uv run firstcall demo replay --seed 11
 uv run firstcall demo replay --seed 11 > web/src/front/replay-results.json
+uv run firstcall demo replay --seed 11 --script config/replay-with-firstcall.yaml > web/src/front/replay-with-firstcall.json
 ```
 
 The replay uses fixed rules to read messages and prints dashboard figures as JSON. By default
-it creates and removes a temporary database. The second command refreshes the public page's
-saved report. Build the web pages again to see it.
+it creates and removes a temporary database. These commands refresh the two saved reports
+for the public page. Build the web pages again to see them.
 
 For a signed-in demo on a fresh local database, run `uv run alembic upgrade head`, then
 `uv run firstcall seed --demo-timing`.

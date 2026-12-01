@@ -4,17 +4,20 @@ followup_minutes: [540]
 salespeople:
   - name: Avery
     claim_minutes: 2
+    claim_rate: 0.95
     contact_minutes: 8
     contact_rate: 0.85
     outcome_mix: {won: 20, lost: 30, open: 50}
   - name: Jules
     claim_minutes: 25
+    claim_rate: 0.75
     contact_minutes: 540
     contact_rate: 0.80
     voice: true
     outcome_mix: {won: 10, lost: 35, open: 55}
   - name: Mika
     claim_minutes: 50
+    claim_rate: 0.55
     contact_minutes: 420
     contact_rate: 0.65
     outcome_mix: {won: 15, lost: 25, open: 60}

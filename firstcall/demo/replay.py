@@ -35,6 +35,7 @@ class Salesperson(BaseModel):
 
     name: str = Field(min_length=1, max_length=200)
     claim_minutes: float = Field(ge=0, lt=DAY_MINUTES)
+    claim_rate: float = Field(default=1, ge=0, le=1)
     contact_minutes: float = Field(ge=0, lt=DAY_MINUTES)
     contact_rate: float = Field(ge=0, le=1)
     outcome_mix: dict[Outcome, Annotated[int, Field(gt=0)]] = Field(min_length=1)
@@ -169,6 +170,8 @@ class Day:
 
         index = self.random.randrange(len(cast))
         person, viewer = self.script.salespeople[index], cast[index]
+        if person.claim_rate < 1 and self.random.random() >= person.claim_rate:
+            return
         self.later(
             now + timedelta(minutes=person.claim_minutes),
             partial(self.claim, lead_id, viewer, person),

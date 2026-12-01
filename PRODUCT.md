@@ -13,7 +13,7 @@ web
 
 ## Product Purpose
 
-Sales and marketing teams lose inbound leads when messages are scattered and nobody owns the reply. Firstcall puts leads from email, forms and call services in one queue. It alerts the right team and shows who owns the lead and how long it has waited. A visitor can try claiming a lead and see numbers from a scripted day.
+Sales and marketing teams lose inbound leads when messages are scattered and nobody owns the reply. Firstcall puts leads from email, forms and call services in one queue. It alerts the right team and shows who owns the lead and how long it has waited. A visitor can try claiming a lead and compare two scripted sales days.
 
 ## Positioning
 
@@ -25,7 +25,7 @@ The AI reads; people decide. Fixed rules handle every field they can. When the m
 - People sign in to a board. A new lead waits in its team's pool with a timer and an urgency label (New, Waiting, Late, Very late). The first person to press Claim owns it; a teammate who is too late sees "Already claimed by a teammate". Team leads are alerted when a lead turns Late.
 - Leads with no team wait in Unassigned; vendor, support and spam messages go to the Not-a-lead tray, where a monitor can rescue one.
 - Alerts go to an in-app inbox, email digests and web push.
-- The public front page has four leads a visitor can claim. The results page shows a scripted day with made-up leads and salespeople. The hosted beta and delivery to customer relationship management (CRM) systems are planned.
+- The public front page has four leads a visitor can claim. The results page shows how ownership and response times change when scripted salespeople handle the same made-up leads differently. The hosted beta and delivery to customer relationship management (CRM) systems are planned.
 
 ## Capabilities and Constraints
 

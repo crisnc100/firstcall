@@ -14,9 +14,9 @@ shows time to claim, time to the first real call or other contact, follow-ups du
 on time, and which sources and teams produce wins. Business minutes count only during a
 team's opening hours. The wall-clock view counts all elapsed minutes.
 
-A visitor can claim a sample lead on the front page and open the results of a scripted day.
-Those figures show how Firstcall counts work. The script sets how often salespeople contact
-buyers and how often deals close. It gives no estimate of the effect on a real team.
+A visitor can claim a sample lead on the front page and compare two scripted sales days.
+Both days use the same messages and rules. The scripts change how quickly and how often
+salespeople claim a lead and contact the buyer. The figures come from made-up teams.
 
 See the [build log](build-log.md) for what has shipped and the [failure reports](failures/)
 for misses from the measured runs.
