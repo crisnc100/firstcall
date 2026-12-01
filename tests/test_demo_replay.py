@@ -25,8 +25,9 @@ from typer.testing import CliRunner
 from firstcall.api import create_app
 from firstcall.board import accounts
 from firstcall.cli import app
+from firstcall.core.escalation import UNASSIGNED
 from firstcall.db import Alert, Followup, LeadEvent, Message, Org, Source, Team
-from firstcall.demo.replay import DEFAULT_SCRIPT
+from firstcall.demo.replay import DEFAULT_SCRIPT, load_script
 from firstcall.evaluation.run import throwaway_database
 from firstcall.seed import seed
 from tests.board_helpers import PASSWORD
@@ -36,6 +37,8 @@ from tests.test_front_page import browser as browser
 
 BANNER = "Demo data: scripted salespeople, not real work"
 RESULTS = Path("web/src/front/replay-results.json")
+WITH_SCRIPT = DEFAULT_SCRIPT.with_name("replay-with-firstcall.yaml")
+WITH_RESULTS = RESULTS.with_name("replay-with-firstcall.json")
 
 
 def happened(event: LeadEvent) -> datetime:
@@ -139,6 +142,8 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
                     voice += event.payload["note_id"] in memos
                     calls.append(happened(event))
 
+        if not team:
+            assert state == "pool"
         waiting += state == "pool"
         if state == "won":
             source_wins[source] += 1
@@ -177,9 +182,16 @@ def from_events(db: Session, company: uuid.UUID) -> dict[str, Any]:
     }
 
 
-@pytest.fixture(scope="module")
-def replayed() -> Iterator[tuple[sessionmaker[Session], uuid.UUID, str]]:
+@pytest.fixture(
+    scope="module",
+    params=[(DEFAULT_SCRIPT, RESULTS), (WITH_SCRIPT, WITH_RESULTS)],
+    ids=["without-queue", "with-firstcall"],
+)
+def replayed(
+    request: pytest.FixtureRequest,
+) -> Iterator[tuple[sessionmaker[Session], uuid.UUID, Path]]:
     name = "custom-replay-company"
+    script, saved_report = request.param
     with throwaway_database(server_url()) as sessions:
         with pytest.MonkeyPatch.context() as env:
             env.setenv(
@@ -191,29 +203,72 @@ def replayed() -> Iterator[tuple[sessionmaker[Session], uuid.UUID, str]]:
             with sessions.begin() as db:
                 db.get_one(Org, company).slug = name
             first = runner.invoke(
-                app, ["demo", "replay", "--company", name, "--script", str(DEFAULT_SCRIPT)]
+                app, ["demo", "replay", "--company", name, "--script", str(script)]
             )
             assert first.exit_code == 0, first.output or first.exception
-            second = runner.invoke(app, ["demo", "replay"])
+            args = [] if script == DEFAULT_SCRIPT else ["--script", str(script)]
+            second = runner.invoke(app, ["demo", "replay", *args])
             assert second.exit_code == 0, second.output or second.exception
-        assert first.stdout == second.stdout == RESULTS.read_text()
-        yield sessions, company, name
+        assert first.stdout == second.stdout == saved_report.read_text()
+        yield sessions, company, saved_report
 
 
 def test_f41_all_dashboard_figures_match_the_event_history(
-    replayed: tuple[sessionmaker[Session], uuid.UUID, str],
+    replayed: tuple[sessionmaker[Session], uuid.UUID, Path],
 ) -> None:
-    sessions, company, _ = replayed
+    sessions, company, saved_report = replayed
     from firstcall.board.dashboard import report
 
     with sessions() as db:
         numbers = from_events(db, company)
         assert numbers == report(db, company)
-        assert numbers == json.loads(RESULTS.read_text())["metrics"]
+        assert numbers == json.loads(saved_report.read_text())["metrics"]
         assert not db.scalar(select(Alert.id).where(Alert.org_id == company).limit(1))
         assert all(numbers[key] > 0 for key in ("duplicates_merged", "unclaimed", "escalations"))
         assert 0 < numbers["voice"]["count"] < numbers["voice"]["total"]
-        assert 0 < numbers["followups"]["on_time"] < numbers["followups"]["total"]
+        if saved_report == RESULTS:
+            assert 0 < numbers["followups"]["on_time"] < numbers["followups"]["total"]
+        else:
+            assert numbers["followups"]["on_time"] == 0 < numbers["followups"]["total"]
+
+        unassigned = next(team["leads"] for team in numbers["teams"] if team["key"] == "")
+        unassigned_alerts = list(
+            db.scalars(
+                select(LeadEvent.lead_id).where(
+                    LeadEvent.org_id == company,
+                    LeadEvent.type == "lead.escalated",
+                    LeadEvent.payload["level"].as_string() == UNASSIGNED,
+                )
+            )
+        )
+        assert len(unassigned_alerts) == len(set(unassigned_alerts)) == unassigned
+
+
+def test_public_scripts_keep_inputs_fixed_and_improve_team_follow_through() -> None:
+    before = load_script(DEFAULT_SCRIPT)
+    after = load_script(WITH_SCRIPT)
+    assert before.model_dump(exclude={"salespeople"}) == after.model_dump(exclude={"salespeople"})
+    behavior = {"claim_minutes", "claim_rate", "contact_minutes", "contact_rate"}
+    assert [p.model_dump(exclude=behavior) for p in before.salespeople] == [
+        p.model_dump(exclude=behavior) for p in after.salespeople
+    ]
+
+    slow = json.loads(RESULTS.read_text())["metrics"]
+    fast = json.loads(WITH_RESULTS.read_text())["metrics"]
+    assert slow["leads"] == fast["leads"] == 385
+    for group in ("sources", "teams"):
+        assert {row["key"]: row["leads"] for row in slow[group]} == {
+            row["key"]: row["leads"] for row in fast[group]
+        }
+    unassigned = next(row["leads"] for row in slow["teams"] if row["key"] == "")
+    assert slow["unclaimed"] - unassigned >= 25
+    assert 0 <= fast["unclaimed"] - unassigned <= 3
+    assert fast["speed"]["claim"]["wall"]["p90"] <= 3
+    assert fast["speed"]["contact"]["wall"]["median"] <= 15
+    assert (
+        fast["speed"]["contact"]["wall"]["median"] * 10 < slow["speed"]["contact"]["wall"]["median"]
+    )
+    assert fast["escalations"] - unassigned < (slow["escalations"] - unassigned) / 10
 
 
 def start_local(app: FastAPI) -> tuple[uvicorn.Server, threading.Thread, str]:
@@ -229,10 +284,10 @@ def start_local(app: FastAPI) -> tuple[uvicorn.Server, threading.Thread, str]:
 
 
 def test_f42_the_results_and_signed_in_dashboard_show_the_demo_banner(
-    replayed: tuple[sessionmaker[Session], uuid.UUID, str],
+    replayed: tuple[sessionmaker[Session], uuid.UUID, Path],
     browser: Browser,
 ) -> None:
-    sessions, company, _ = replayed
+    sessions, company, saved_report = replayed
     with sessions.begin() as db:
         accounts.create_user(
             db, company, "leader@firstcall.example", "Demo leader", ["admin"], PASSWORD
@@ -244,10 +299,30 @@ def test_f42_the_results_and_signed_in_dashboard_show_the_demo_banner(
         page.goto("/")
         expect(page.locator("h1")).to_have_text("Inbound leads go cold while teams wait.")
         expect(page.locator(".intro h2")).to_have_text("The AI reads. People decide.")
-        page.get_by_role("link", name="See a scripted sales day").click()
+        page.get_by_role("link", name="Compare two scripted sales days").click()
         expect(page).to_have_url(f"{base}/results")
         expect(page.get_by_text(BANNER, exact=True)).to_be_visible()
-        expect(page.get_by_role("table", name="By source")).to_be_visible()
+        comparison = page.get_by_role("table", name="Scripted sales day comparison")
+        expect(comparison.get_by_role("columnheader")).to_have_text(
+            ["Measure", "Without a shared queue", "With Firstcall"]
+        )
+        for label, before, after in (
+            ("Leads without an owner", "56 of 255", "1 of 255"),
+            ("Median time to claim", "25 min", "1.5 min"),
+            ("Median time to first contact", "7 hr 50 min", "8.5 min"),
+            ("Escalations", "723", "165"),
+        ):
+            row = comparison.get_by_role("row").filter(has_text=label)
+            expect(row.get_by_role("cell")).to_have_text([before, after])
+        expect(page.get_by_text("130 leads in each day", exact=False)).to_be_visible()
+        expect(page.get_by_text("No real teams were measured.", exact=False)).to_be_visible()
+        for day in ("Without a shared queue", "With Firstcall"):
+            details = page.locator("details.results-details").filter(
+                has_text=f"Full results · {day}"
+            )
+            details.locator("summary").first.click()
+            expect(details.get_by_role("table", name="By source")).to_be_visible()
+            details.locator("summary").first.click()
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
 
         page.goto("/dashboard")
@@ -257,7 +332,11 @@ def test_f42_the_results_and_signed_in_dashboard_show_the_demo_banner(
         expect(page).to_have_url(f"{base}/dashboard")
         expect(page.get_by_text("Demo timing", exact=True)).to_be_visible()
         expect(page.get_by_text(BANNER, exact=True)).to_be_visible()
+        expect(page.get_by_role("table", name="Scripted sales day comparison")).to_have_count(0)
         expect(page.get_by_role("table", name="By source")).to_be_visible()
+        pool = json.loads(saved_report.read_text())["metrics"]["unclaimed"]
+        waiting = page.get_by_text("Waiting for an owner", exact=True)
+        expect(waiting.locator("xpath=following-sibling::dd")).to_have_text(str(pool))
         page.get_by_text("Wall-clock minutes", exact=True).click()
         expect(page.get_by_role("table", name="Wall-clock minutes")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
