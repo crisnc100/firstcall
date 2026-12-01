@@ -243,7 +243,9 @@ def replay(
                 raise ValueError("The replay company must be empty.")
             org_id = org.id
 
-        Day(scoped, org_id, script, seed).play(rows)
+        day = Day(scoped, org_id, script, seed)
+        scoped.configure(info={"replay_clock": day.clock})
+        day.play(rows)
         with scoped.begin() as db:
             # The normal workflow queues alerts. Discard the replay's queue before any
             # sender can see it, even when real users belong to this demo company.
