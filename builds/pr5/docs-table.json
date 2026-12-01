@@ -1,0 +1,204 @@
+{
+ "rows": [
+  {
+   "behavior": "Leadership dashboard and access",
+   "files": [
+    "firstcall/board/dashboard.py",
+    "firstcall/board/routes.py",
+    "firstcall/board/leads.py",
+    "firstcall/board/notes.py",
+    "firstcall/api.py",
+    "web/src/dashboard.ts",
+    "web/src/pages/dashboard.ts",
+    "web/src/pages/detail.ts",
+    "web/src/pages/work.ts",
+    "web/src/shell.ts",
+    "web/src/main.ts",
+    "web/src/api.ts",
+    "web/src/labels.ts",
+    "web/src/styles/app.css",
+    "web/src/styles/dashboard.css"
+   ],
+   "docs": [
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "Team leads see the teams they lead; admins see the whole company",
+       "at": "firstcall/board/routes.py:430-441"
+      },
+      {
+       "claim": "Dashboard link sits under Account or More on a phone",
+       "at": "web/src/shell.ts:26-27"
+      }
+     ]
+    },
+    {
+     "path": "docs/build-log.md",
+     "claims": [
+      {
+       "claim": "Attribution by first message's source and current team; deleted leads left out",
+       "at": "firstcall/board/dashboard.py:135-138"
+      },
+      {
+       "claim": "Median and 90th percentile rule",
+       "at": "firstcall/board/dashboard.py:22-29"
+      },
+      {
+       "claim": "Follow-ups on time use due date in team's local time; cancelled left out",
+       "at": "firstcall/board/dashboard.py:68-101"
+      },
+      {
+       "claim": "Voice share counts contacts from voice notes, including confirmed suggestions",
+       "at": "firstcall/board/dashboard.py:129-132"
+      },
+      {
+       "claim": "Conversion is wins over all leads in the group; lost reasons use latest reason of lost leads",
+       "at": "firstcall/board/dashboard.py:105-112,146-151"
+      },
+      {
+       "claim": "Contact time uses first logged call, text, email or meeting",
+       "at": "firstcall/board/notes.py:235-251"
+      }
+     ]
+    },
+    {
+     "path": "docs/product-brief.md",
+     "claims": [
+      {
+       "claim": "Dashboard shows claim and contact time in business and wall-clock minutes, follow-ups, source and team conversion",
+       "at": "firstcall/board/dashboard.py:157-186"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Scripted replay and the two scripts",
+   "files": [
+    "firstcall/demo/replay.py",
+    "firstcall/demo/__init__.py",
+    "firstcall/cli.py",
+    "firstcall/events.py",
+    "firstcall/intake/store.py",
+    "firstcall/board/followups.py",
+    "config/replay.yaml",
+    "config/replay-with-firstcall.yaml"
+   ],
+   "docs": [
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "replay command prints dashboard figures as JSON and uses a temporary database without --company",
+       "at": "firstcall/cli.py:63-93"
+      },
+      {
+       "claim": "Replay into a named company keeps leads and discards alerts",
+       "at": "firstcall/demo/replay.py:249-255"
+      }
+     ]
+    },
+    {
+     "path": "docs/build-log.md",
+     "claims": [
+      {
+       "claim": "Script fields: start with time zone, arrival gap, follow-up minutes, claim and contact settings, outcome weights, limit, sources",
+       "at": "firstcall/demo/replay.py:31-52"
+      },
+      {
+       "claim": "Escalations checked every 15 simulated minutes; live scheduler every 30 seconds",
+       "at": "firstcall/demo/replay.py:131; firstcall/cli.py:138"
+      },
+      {
+       "claim": "Each script gives the same saved report on two runs",
+       "at": "tests/test_demo_replay.py:293"
+      },
+      {
+       "claim": "130 leads to Unassigned; 56 and 1 left unowned on teams",
+       "at": "web/src/front/replay-results.json and replay-with-firstcall.json (unclaimed 186 and 131 minus 130)"
+      }
+     ]
+    },
+    {
+     "path": "docs/adr/ADR-004-lead-events-outbox.md",
+     "claims": [
+      {
+       "claim": "All 385 lead histories have consecutive sequence numbers",
+       "at": "tests/test_demo_replay.py:297-300,351"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Public before-and-after results page",
+   "files": [
+    "web/results.html",
+    "web/src/front/results.ts",
+    "web/src/front/front.css",
+    "web/src/front/replay-results.json",
+    "web/src/front/replay-with-firstcall.json",
+    "web/vite.config.ts"
+   ],
+   "docs": [
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "Results page at /results compares two scripted days of the same 500 messages",
+       "at": "web/results.html:25-29; evals/gold/seed-11/messages.jsonl (500 lines)"
+      }
+     ]
+    },
+    {
+     "path": "docs/product-brief.md",
+     "claims": [
+      {
+       "claim": "Both days use the same messages and rules; scripts change claim and contact speed and rate",
+       "at": "web/results.html:25-28; config/replay.yaml, config/replay-with-firstcall.yaml"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Demo timing",
+   "files": [
+    "firstcall/board/escalate.py",
+    "firstcall/core/escalation.py",
+    "firstcall/seed.py",
+    "firstcall/db.py",
+    "migrations/versions/0013_demo_company.py"
+   ],
+   "docs": [
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "Demo timing opens teams 00:00 to 23:59 every day; team leads alerted at 1.5 and admins at 4 business minutes",
+       "at": "firstcall/seed.py:57-59; firstcall/core/escalation.py:34"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Problem-first front page",
+   "files": [
+    "web/index.html"
+   ],
+   "docs": [
+    {
+     "path": "docs/product-brief.md",
+     "claims": [
+      {
+       "claim": "Brief opens with the lead-response problem, then 'The AI reads. People decide.'",
+       "at": "web/index.html:30-33"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
