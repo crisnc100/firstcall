@@ -31,7 +31,7 @@ delay, an optional chance of claiming (100% by default), a contact delay, a chan
 contact and weights for the outcomes. A weight of
 20 is twice as likely as a weight of 10. The optional `limit` takes the first few messages.
 The optional `sources` map pairs source names from the corpus with names in the chosen
-company. An earlier start leaves aged leads for a later session.
+company.
 
 The replay clock advances from event to event through a 24-hour span. It checks escalations
 every 15 simulated minutes. The live scheduler checks every 30 seconds. Scripted voice

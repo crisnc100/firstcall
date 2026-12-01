@@ -123,7 +123,7 @@ class Day:
 
         for minute in self.script.followup_minutes:
             self.later(self.clock.now() + timedelta(minutes=minute), self.follow_up)
-        # Visit the board at regular intervals, as a scheduler would during the day.
+        # Stands in for the live scheduler, which escalates every 30 seconds.
         for minute in range(15, DAY_MINUTES, 15):
             self.later(self.clock.now() + timedelta(minutes=minute), self.escalate)
         for index, row in enumerate(selected):
