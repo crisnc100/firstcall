@@ -3,6 +3,7 @@
 
 import { api, ApiError, type LeadDetail, type Note, type Profile } from "../api";
 import { announce, h } from "../dom";
+import { LOST_REASONS } from "../labels";
 import { shortTime } from "../format";
 import { busy, unbusy } from "../leadlist";
 import { toast } from "../toast";
@@ -13,25 +14,12 @@ export const ACTION_WORD: Record<string, string> = {
   email: "Emailed",
   meeting: "Met",
 };
-export const LOST_REASONS: [string, string][] = [
-  ["price", "Price"],
-  ["location", "Location"],
-  ["timing", "Timing"],
-  ["bought_elsewhere", "Bought elsewhere"],
-  ["not_ready", "Not ready to buy"],
-  ["unreachable", "Couldn't reach them"],
-  ["other", "Other"],
-];
 const AUTHORITY: [string, string][] = [
   ["unknown", "Not known yet"],
   ["decision_maker", "Decides alone"],
   ["shares_decision", "Shares the decision"],
   ["not_decision_maker", "Someone else decides"],
 ];
-
-export function reasonWord(reason: string | null): string {
-  return LOST_REASONS.find(([code]) => code === reason)?.[1] ?? "";
-}
 
 function failure(error: unknown, what: string): string {
   if (error instanceof ApiError && error.status === 422) {

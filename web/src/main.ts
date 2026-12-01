@@ -4,6 +4,7 @@ import "./styles/app.css";
 import { loadSession, session, whenSignedOut } from "./api";
 import { accountPage } from "./pages/account";
 import { alertsPage } from "./pages/alerts";
+import { dashboardPage } from "./pages/dashboard";
 import { detailPage } from "./pages/detail";
 import { inboxPage } from "./pages/inbox";
 import { minePage, poolPage, unassignedPage } from "./pages/lists";
@@ -12,7 +13,7 @@ import { trayMessagePage, trayPage } from "./pages/tray";
 import { usersPage } from "./pages/users";
 import { waitingPage } from "./pages/waiting";
 import { navigate, route, start, type Cleanup, type Page } from "./router";
-import { frame, homeFor, inTeam, watches } from "./shell";
+import { frame, leadsTeams, homeFor, inTeam, watches } from "./shell";
 
 const root = document.getElementById("app") as HTMLElement;
 let cleanup: Cleanup = () => undefined;
@@ -23,6 +24,7 @@ route("/pool/:teamId", poolPage);
 route("/mine", minePage);
 route("/leads/:id", detailPage);
 route("/unassigned", unassignedPage);
+route("/dashboard", dashboardPage);
 route("/waiting", waitingPage);
 route("/tray", trayPage);
 route("/tray/:id", trayMessagePage);
@@ -62,7 +64,10 @@ async function render(page: Page, params: Record<string, string>): Promise<void>
     return;
   }
   const area = Object.keys(ALLOWED).find((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-  if (area && !ALLOWED[area](s.user.roles, inTeam(s))) {
+  if (
+    (area && !ALLOWED[area](s.user.roles, inTeam(s))) ||
+    (path === "/dashboard" && !leadsTeams(s))
+  ) {
     navigate(homeFor(s), true);
     return;
   }

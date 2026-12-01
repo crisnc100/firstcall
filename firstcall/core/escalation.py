@@ -31,6 +31,7 @@ TEAM_LEADS = "team_unclaimed"
 ADMINS = "team_still_unclaimed"
 UNASSIGNED = "unassigned_still"
 DEFAULTS: Mapping[str, float] = {TEAM_LEADS: 15, ADMINS: 60, UNASSIGNED: 15}
+DEMO_MINUTES: Mapping[str, float] = {TEAM_LEADS: 1.5, ADMINS: 4, UNASSIGNED: 1.5}
 AUDIENCES: Mapping[str, Audience] = {
     TEAM_LEADS: "team_leads",
     ADMINS: "admins_and_monitors",

@@ -687,3 +687,9 @@ h3 {
     flex-direction: column;
   }
 }
+
+.method {
+  margin-top: 16px;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  text-wrap: wrap;
+}

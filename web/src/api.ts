@@ -133,6 +133,7 @@ export interface User {
 export interface Session {
   user: User;
   csrf: string;
+  demo_timing: boolean;
 }
 
 export class ApiError extends Error {

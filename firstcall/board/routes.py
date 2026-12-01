@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
 
-from firstcall.board import accounts, delete, leads, notes, suggestions, tray
+from firstcall.board import accounts, dashboard, delete, leads, notes, suggestions, tray
 from firstcall.board.leads import ConflictError, InvalidError, NotFoundError
 from firstcall.core import escalation
 from firstcall.core.access import Viewer, can_see_team
@@ -45,6 +45,7 @@ from firstcall.db import (
     Message,
     Note,
     NoteSuggestion,
+    Org,
     Outcome,
     PushSubscription,
     Source,
@@ -194,6 +195,13 @@ def board_router(
             **({"teams": dict(viewer.teams)} if viewer else {}),
         }
 
+    def session_json(db: Session, user: User, viewer: Viewer, csrf: str) -> dict[str, Any]:
+        return {
+            "user": user_json(user, viewer),
+            "csrf": csrf,
+            "demo_timing": db.get_one(Org, user.org_id).demo_timing,
+        }
+
     def team_json(team: Team | None) -> dict[str, Any] | None:
         if team is None:
             return None
@@ -228,7 +236,12 @@ def board_router(
             "actions": leads.allowed_actions(viewer, lead),
             "work": leads.work_actions(viewer, lead),
             **followup_json(db, lead, viewer),
-            **leads.urgency(lead, team, clock.now()),
+            **leads.urgency(
+                lead,
+                team,
+                clock.now(),
+                demo_timing=team is None and db.get_one(Org, lead.org_id).demo_timing,
+            ),
         }
 
     def followup_json(db: Session, lead: Lead, viewer: Viewer) -> dict[str, Any]:
@@ -395,22 +408,38 @@ def board_router(
             except accounts.AccountError as changed:
                 raise HTTPException(401, "wrong email or password") from changed
             viewer = accounts.viewer(db, user)
+            result = session_json(db, user, viewer, started.csrf)
         set_cookie(
             response, SESSION_COOKIE, started.token, settings.session_days * 86400, http_only=True
         )
         response.delete_cookie(CSRF_COOKIE, path="/")
-        return {"user": user_json(user, viewer), "csrf": started.csrf}
+        return result
 
     @router.get("/session")
     def who_am_i(request: Request) -> dict[str, Any]:
-        with caller(request, writes=False) as (_, who):
-            return {"user": user_json(who.user, who.viewer), "csrf": who.session_row.csrf_token}
+        with caller(request, writes=False) as (db, who):
+            return session_json(db, who.user, who.viewer, who.session_row.csrf_token)
 
     @router.delete("/session", status_code=204)
     def sign_out(request: Request, response: Response) -> None:
         with caller(request, writes=True) as (db, _):
             accounts.end_session(db, request.cookies.get(SESSION_COOKIE))
         response.delete_cookie(SESSION_COOKIE, path="/")
+
+    @router.get("/dashboard")
+    def dashboard_metrics(request: Request, response: Response) -> dict[str, Any]:
+        with caller(request, writes=False) as (db, who):
+            teams = tuple(
+                uuid.UUID(key) for key, role in who.viewer.teams.items() if role == "team_lead"
+            )
+            if not who.viewer.admin and not teams:
+                raise HTTPException(403, "dashboard is for admins and team leads")
+            org = db.get_one(Org, who.user.org_id)
+            response.headers["Cache-Control"] = "no-store"
+            return {
+                "banner": dashboard.DEMO_BANNER if org.demo_replay else None,
+                "metrics": dashboard.report(db, org.id, None if who.viewer.admin else teams),
+            }
 
     @router.get("/teams")
     def teams(request: Request) -> list[dict[str, Any]]:

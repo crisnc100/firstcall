@@ -1516,3 +1516,13 @@ tr.inactive th {
 .signing-out .panel {
   max-width: 420px;
 }
+
+.demo-timing {
+  width: fit-content;
+  margin: 12px var(--gutter, 16px) 0;
+  border: 1px solid currentColor;
+  padding: 2px 8px;
+  font-family: var(--face-label);
+  font-weight: 700;
+  text-transform: uppercase;
+}

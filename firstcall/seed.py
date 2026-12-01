@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from firstcall.core.cadence import cadence_from
-from firstcall.core.escalation import overrides_from
-from firstcall.core.hours import hours_from
+from firstcall.core.escalation import DEMO_MINUTES, overrides_from
+from firstcall.core.hours import WEEKDAYS, hours_from
 from firstcall.corpus.world import World, load_world
 from firstcall.db import Agent, Org, Source, Team
 from firstcall.intake import auth
@@ -26,7 +26,9 @@ SOURCE_FIELDS = (
 SOURCE_LISTS = ("relay_senders", "tracking_numbers", "spam_senders", "allowed_origins")
 
 
-def seed(sessions: sessionmaker[Any], world: World | None = None) -> uuid.UUID:
+def seed(
+    sessions: sessionmaker[Any], world: World | None = None, *, demo_timing: bool = False
+) -> uuid.UUID:
     world = world or load_world()
     raw = world.raw
     with sessions.begin() as session:
@@ -35,6 +37,8 @@ def seed(sessions: sessionmaker[Any], world: World | None = None) -> uuid.UUID:
             org = Org(id=uuid.uuid4(), slug=raw["org"]["slug"], name=raw["org"]["name"])
             session.add(org)
             session.flush()
+        if demo_timing:
+            org.demo_timing = True
         teams = _teams(session, org, raw["teams"])
         _agents(session, org, raw["agents"])
         for spec in raw["sources"]:
@@ -50,6 +54,9 @@ def _teams(session: Session, org: Org, specs: list[dict[str, Any]]) -> dict[str,
         team.timezone = spec["timezone"]
         team.business_hours = dict(spec["business_hours"])
         team.escalation = dict(spec.get("escalation", {}))
+        if org.demo_timing:
+            team.business_hours = {"days": list(WEEKDAYS), "open": "00:00", "close": "23:59"}
+            team.escalation = {**team.escalation, **DEMO_MINUTES}
         team.cadence = dict(spec.get("cadence", {}))
         try:
             hours_from(team.business_hours, team.timezone)

@@ -16,7 +16,7 @@ from firstcall.board.leads import team_hours
 from firstcall.core import escalation
 from firstcall.core.clock import Clock
 from firstcall.core.hours import Hours
-from firstcall.db import Escalation, Lead, Team, User
+from firstcall.db import Escalation, Lead, Org, Team, User
 
 log = logging.getLogger("firstcall.escalation")
 
@@ -51,6 +51,7 @@ def escalate(sessions: sessionmaker[Any], clock: Clock) -> int:
                 rules[team.id] = _team_rules(team)
             except (ValueError, KeyError, TypeError) as error:
                 log.error("team %s skipped by escalation: %s", team.slug, error)
+        demos = set(session.scalars(select(Org.id).where(Org.demo_timing)))
         pool = session.scalars(
             select(Lead)
             .where(Lead.state == "pool", Lead.deleted_at.is_(None))
@@ -60,7 +61,8 @@ def escalate(sessions: sessionmaker[Any], clock: Clock) -> int:
         for lead in pool:
             if lead.team_id is not None and lead.team_id not in rules:
                 continue
-            hours, overrides = rules[lead.team_id] if lead.team_id else (None, {})
+            unassigned = escalation.DEMO_MINUTES if lead.org_id in demos else {}
+            hours, overrides = rules[lead.team_id] if lead.team_id else (None, unassigned)
             stay = lead.pool_since or lead.arrival_at
             fired = _fired(session, lead, stay)
             due = escalation.due(

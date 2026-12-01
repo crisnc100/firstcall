@@ -273,7 +273,9 @@ def owner_left(
     return done
 
 
-def urgency(lead: Lead, team: Team | None, now: datetime) -> dict[str, Any]:
+def urgency(
+    lead: Lead, team: Team | None, now: datetime, *, demo_timing: bool = False
+) -> dict[str, Any]:
     """How long a pool lead has waited in its current pool stay, in its team's business
     minutes, with the minutes at which its team escalates: the same clock and thresholds
     escalation uses, so a page shows "Late" exactly when escalation does. Time to claim
@@ -284,10 +286,8 @@ def urgency(lead: Lead, team: Team | None, now: datetime) -> dict[str, Any]:
     since = lead.pool_since or lead.arrival_at
     if team is None:
         waited = wall_minutes(since, now)
-        late, very_late = (
-            escalation.DEFAULTS[escalation.UNASSIGNED],
-            escalation.DEFAULTS[escalation.ADMINS],
-        )
+        minutes = escalation.DEMO_MINUTES if demo_timing else escalation.DEFAULTS
+        late, very_late = minutes[escalation.UNASSIGNED], minutes[escalation.ADMINS]
     else:
         try:
             hours, minutes = team_hours(team), escalation.overrides_from(team.escalation or {})

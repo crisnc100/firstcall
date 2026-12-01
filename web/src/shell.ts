@@ -20,6 +20,7 @@ const ITEMS: Record<string, NavItem> = {
   waiting: { href: "/waiting", label: "Waiting longest", short: "Waiting", icon: "hourglass" },
   tray: { href: "/tray", label: "Not-a-lead tray", short: "Tray", icon: "tray" },
   inbox: { href: "/inbox", label: "Inbox", short: "Inbox", icon: "inbox" },
+  dashboard: { href: "/dashboard", label: "Dashboard", short: "Dashboard", icon: "list" },
   users: { href: "/admin/users", label: "Users", short: "Users", icon: "users" },
   alerts: { href: "/alerts", label: "Alerts on this device", short: "Alerts", icon: "bell" },
   account: { href: "/account", label: "Account", short: "Account", icon: "user" },
@@ -34,10 +35,15 @@ export function watches(s: Session): boolean {
   return s.user.roles.includes("monitor") || s.user.roles.includes("admin");
 }
 
+export function leadsTeams(s: Session): boolean {
+  return s.user.roles.includes("admin") || Object.values(s.user.teams).includes("team_lead");
+}
+
 function topItems(s: Session): NavItem[] {
   const items: NavItem[] = [];
   if (inTeam(s)) items.push(ITEMS.pool, ITEMS.mine);
   if (watches(s)) items.push(ITEMS.unassigned, ITEMS.waiting, ITEMS.tray);
+  if (leadsTeams(s)) items.push(ITEMS.dashboard);
   if (s.user.roles.includes("admin")) items.push(ITEMS.users);
   return items;
 }
@@ -162,9 +168,11 @@ export function frame(root: HTMLElement): HTMLElement {
     { class: "bottombar", attrs: { "aria-label": "Main, short" } },
     ...bottomItems(s).map((i) => navLink(i, true)),
   );
+  const timing = h("p", { class: "demo-timing", attrs: { hidden: !s.demo_timing }, text: "Demo timing" });
   root.replaceChildren(
     h("a", { class: "skip", text: "Skip to content", attrs: { href: "#main" } }),
     header,
+    timing,
     main,
     bottom,
   );

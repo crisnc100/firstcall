@@ -4,14 +4,14 @@ import { api, ApiError, session, type LeadDetail, type MessageRow, type Team } f
 import { announce, h, link } from "../dom";
 import { fullTime, shortTime } from "../format";
 import { icon } from "../icons";
-import { categoryLabel, sourceLabel, statusLabel } from "../labels";
+import { categoryLabel, reasonWord, sourceLabel, statusLabel } from "../labels";
 import { busy, stateBadge, unbusy, waitTimer } from "../leadlist";
 import { EVERY_MS, loadFailed } from "../poller";
 import { navigate, type Cleanup } from "../router";
 import { setTitle } from "../shell";
 import { toast } from "../toast";
 import { allTeams } from "./lists";
-import { ACTION_WORD, reasonWord, workControls, workSections } from "./work";
+import { ACTION_WORD, workControls, workSections } from "./work";
 
 const BACK: Record<string, [string, (team: string) => string]> = {
   pool: ["/pool", (team) => `Back to ${team} pool`],

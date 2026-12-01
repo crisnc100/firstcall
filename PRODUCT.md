@@ -8,12 +8,12 @@ web
 
 ## Users
 
-- **Hiring managers and business leaders or owners.** Cristian is looking for applied-AI and forward-deployed roles, and offers his services as an AI consultant. These visitors decide in a few minutes whether the method is sound and whether he can build trustworthy AI systems. They are the main audience of the public front page.
+- **Sales and marketing leaders.** Leads arrive in separate inboxes, forms and call services. These visitors want to see where leads get lost, who responded and how long it took.
 - **Sales teams that get leads from many places:** salespeople, team leads, monitors and admins. They use the signed-in app every day: the board, lead detail, inbox and alerts.
 
 ## Product Purpose
 
-Firstcall is an open-source lead hub. Every lead from email, web forms and call services lands in one queue, the right team is alerted in seconds, and one person owns each lead with a timer running. Success on the front page is a visitor who understands how AI is used here: the AI reads messy messages and notes and tidies them, and people decide. Success in the app is that no lead waits unseen.
+Sales and marketing teams lose inbound leads when messages are scattered and nobody owns the reply. Firstcall puts leads from email, forms and call services in one queue. It alerts the right team and shows who owns the lead and how long it has waited. A visitor can try claiming a lead and see numbers from a scripted day.
 
 ## Positioning
 
@@ -25,7 +25,7 @@ The AI reads; people decide. Fixed rules handle every field they can. When the m
 - People sign in to a board. A new lead waits in its team's pool with a timer and an urgency label (New, Waiting, Late, Very late). The first person to press Claim owns it; a teammate who is too late sees "Already claimed by a teammate". Team leads are alerted when a lead turns Late.
 - Leads with no team wait in Unassigned; vendor, support and spam messages go to the Not-a-lead tray, where a monitor can rescue one.
 - Alerts go to an in-app inbox, email digests and web push.
-- Not yet built: voice memos, the leadership dashboard, the hosted beta (with a paste-an-email preview) and CRM events. There is a public front page with a client-side demo (made-up leads, no backend), and no hosted live app yet.
+- Not yet built: the leadership dashboard, the hosted beta (with a paste-an-email preview) and CRM events. There is a public front page with a client-side demo (made-up leads, no backend), and no hosted live app yet.
 
 ## Capabilities and Constraints
 

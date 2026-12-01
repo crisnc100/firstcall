@@ -46,11 +46,13 @@ def _sessions() -> sessionmaker[Session]:
 
 
 @app.command("seed")
-def seed_command() -> None:
+def seed_command(
+    demo_timing: bool = typer.Option(False, help="Use short timers for the demo company"),
+) -> None:
     """Load the demo company from config/demo.yaml."""
     from firstcall.seed import seed
 
-    org_id = seed(_sessions())
+    org_id = seed(_sessions(), demo_timing=demo_timing)
     typer.echo(f"seeded org {org_id}")
 
 
