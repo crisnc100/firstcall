@@ -31,3 +31,10 @@ Voice notes are secondary; mention them only in passing.
 4. **PR6c:** deploy to Atlas.
 5. **PR6d:** paste an email or text, with a one-line notice.
 6. **Later:** PR7 delivery, the cost page, scripted rivals.
+
+## Decision: before vs after (Cristian, 2026-12-01)
+The first build's scripted day told a bad-news story: 130 of 385 leads never got an owner, there were 806 escalations, and the median first contact took about 8 hours. The results page must now show the same seed-11 leads run twice, side by side, both labelled as scripted:
+- **"Without a shared queue":** slow, scattered claims and dropped leads.
+- **"With Firstcall":** most leads claimed within minutes, almost none left without an owner, few escalations.
+
+The two scripts differ only in salesperson behaviour, never in the pipeline. The page says so, and says that both are script settings, not measurements of real teams. Unassigned leads (no listed property) are explained on the page rather than counted as dropped. The signed-in dashboard keeps showing the one company it belongs to.
