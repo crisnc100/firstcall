@@ -1,23 +1,117 @@
-{"rows":[
-{"behavior":"In beta, one site-wide $1.00 UTC-day model cap with a byte-based reserve bound, settled on the reserved day; each retry and schema fallback reserves; local mode keeps the per-company cap","files":["firstcall/model/gateway.py","firstcall/model/anthropic.py","firstcall/model/transport.py","firstcall/settings.py","migrations/versions/0014_site_budget.py"],"docs":[
-{"path":"docs/definitions.md","claims":[
-{"claim":"Beta is one fixed $1.00 site-wide cap per UTC day and FIRSTCALL_MODEL_DAILY_CAP_USD is ignored there","at":"firstcall/model/gateway.py:205"},
-{"claim":"Outside beta the cap is per org and day from FIRSTCALL_MODEL_DAILY_CAP_USD","at":"firstcall/model/gateway.py:357"},
-{"claim":"Beta worst case is one token per UTF-8 byte of system, user and schema plus a full output, rounded up","at":"firstcall/model/gateway.py:263"},
-{"claim":"Outside beta the estimate is one token per three characters plus a full output","at":"firstcall/model/gateway.py:274"},
-{"claim":"Settlement lands on the UTC day of the reservation","at":"firstcall/model/gateway.py:284"},
-{"claim":"Each retry and the schema fallback reserve again in beta","at":"firstcall/model/gateway.py:238"}]},
-{"path":"README.md","claims":[{"claim":"With FIRSTCALL_ENV=beta the live model stops at one $1.00 cap per UTC day for the whole site","at":"firstcall/model/gateway.py:127"}]},
-{"path":"PRODUCT.md","claims":[{"claim":"In the beta one $1.00 cap per UTC day covers the whole site","at":"firstcall/model/gateway.py:53"}]}]},
-{"behavior":"Quiet set (demo timing or replay companies): no queued alerts, no push or email sends, no scheduled rereads","files":["firstcall/db.py","firstcall/board/alerts.py","firstcall/outbound/dispatch.py","firstcall/pipeline/reread.py","firstcall/notes/reader.py"],"docs":[
-{"path":"docs/definitions.md","claims":[
-{"claim":"Quiet company is one on demo timing or filled by demo replay","at":"firstcall/db.py:83"},
-{"claim":"No push or email digest is sent for a quiet company","at":"firstcall/outbound/dispatch.py:84"},
-{"claim":"Email digests skip quiet companies","at":"firstcall/outbound/dispatch.py:259"},
-{"claim":"Escalations still fire and are recorded but queue no alert","at":"firstcall/board/escalate.py:130"},
-{"claim":"Queue returns early for quiet companies","at":"firstcall/board/alerts.py:57"},
-{"claim":"Messages are not reread","at":"firstcall/pipeline/reread.py:91"},
-{"claim":"Notes are not reread","at":"firstcall/notes/reader.py:154"}]},
-{"path":"docs/board.md","claims":[{"claim":"A quiet company queues no alert, so nothing reaches Inbox, push or email; leads and escalation records stay","at":"firstcall/board/alerts.py:57"}]},
-{"path":"README.md","claims":[{"claim":"Demo-timing and replay companies never send alerts and are not reread in the background","at":"firstcall/db.py:84"}]}]}
-]}
+{
+ "rows": [
+  {
+   "behavior": "In beta, one site-wide $1.00 UTC-day model cap with a byte-based reserve bound, settled on the reserved day; each retry and schema fallback reserves; local mode keeps the per-company cap",
+   "files": [
+    "firstcall/model/gateway.py",
+    "firstcall/model/anthropic.py",
+    "firstcall/model/transport.py",
+    "firstcall/settings.py",
+    "migrations/versions/0014_site_budget.py"
+   ],
+   "docs": [
+    {
+     "path": "docs/definitions.md",
+     "claims": [
+      {
+       "claim": "Beta is one fixed $1.00 site-wide cap per UTC day and FIRSTCALL_MODEL_DAILY_CAP_USD is ignored there",
+       "at": "firstcall/model/gateway.py:205"
+      },
+      {
+       "claim": "Outside beta the cap is per org and day from FIRSTCALL_MODEL_DAILY_CAP_USD",
+       "at": "firstcall/model/gateway.py:357"
+      },
+      {
+       "claim": "Beta worst case is one token per UTF-8 byte of system, user and schema plus a full output, rounded up",
+       "at": "firstcall/model/gateway.py:263"
+      },
+      {
+       "claim": "Outside beta the estimate is one token per three characters plus a full output",
+       "at": "firstcall/model/gateway.py:274"
+      },
+      {
+       "claim": "Settlement lands on the UTC day of the reservation",
+       "at": "firstcall/model/gateway.py:284"
+      },
+      {
+       "claim": "Each retry and the schema fallback reserve again in beta",
+       "at": "firstcall/model/gateway.py:238"
+      }
+     ]
+    },
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "With FIRSTCALL_ENV=beta the live model stops at one $1.00 cap per UTC day for the whole site",
+       "at": "firstcall/model/gateway.py:127"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Quiet set (demo timing or replay companies): no queued alerts, no push or email sends, no scheduled rereads",
+   "files": [
+    "firstcall/db.py",
+    "firstcall/board/alerts.py",
+    "firstcall/outbound/dispatch.py",
+    "firstcall/pipeline/reread.py",
+    "firstcall/notes/reader.py"
+   ],
+   "docs": [
+    {
+     "path": "docs/definitions.md",
+     "claims": [
+      {
+       "claim": "Quiet company is one on demo timing or filled by demo replay",
+       "at": "firstcall/db.py:83"
+      },
+      {
+       "claim": "No push or email digest is sent for a quiet company",
+       "at": "firstcall/outbound/dispatch.py:84"
+      },
+      {
+       "claim": "Email digests skip quiet companies",
+       "at": "firstcall/outbound/dispatch.py:259"
+      },
+      {
+       "claim": "Escalations still fire and are recorded but queue no alert",
+       "at": "firstcall/board/escalate.py:130"
+      },
+      {
+       "claim": "Queue returns early for quiet companies",
+       "at": "firstcall/board/alerts.py:57"
+      },
+      {
+       "claim": "Messages are not reread",
+       "at": "firstcall/pipeline/reread.py:91"
+      },
+      {
+       "claim": "Notes are not reread",
+       "at": "firstcall/notes/reader.py:154"
+      }
+     ]
+    },
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "A quiet company queues no alert, so nothing reaches Inbox, push or email; leads and escalation records stay",
+       "at": "firstcall/board/alerts.py:57"
+      }
+     ]
+    },
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "Demo-timing and replay companies never send alerts and are not reread in the background",
+       "at": "firstcall/db.py:84"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
