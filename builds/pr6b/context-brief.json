@@ -1,0 +1,14 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall PR 6b: inside a visitor's private demo company, show the problem (inbound leads lost or answered late), how the process works, and let them try it freely: a fake Contact us form with a listing menu, a sample button, a 'what happened to your message' strip, and a read-only 'what your CRM would receive' panel.",
+  "mechanism": "web/src/pages/tryit.ts draws a Try it panel beside the board (under it on narrow screens). The form posts to the cookie-scoped POST /api/sandbox/intake; GET /api/sandbox now also returns the demo's listings for the menu. The sample button cycles through 8 recorded seed-11 form messages sent byte for byte, North-routed ones first. In beta, firstcall/model/gateway.py looks up a recorded answer before the site cap; a hit is logged as replay and spends nothing; only live calls are refused at the cap; local live mode never reads recordings. GET /api/sandbox/messages (firstcall/sandbox/routes.py) returns the latest 20 messages with who read each, the fields read, the team and the lead; details are hidden when the current persona can't see the lead. GET /api/sandbox/leads/{lead_id}/crm builds a CRM preview (contact, deal stage, listing, owner, activities, JSON payload) from the lead's events; nothing is sent. Both routes are sandbox-scoped in firstcall/sandbox/access.py. The lead page in beta has a 'Show it' button for the CRM panel.",
+  "decisions": "Recorded answer first, live otherwise (the try-it advisor's verdict), so samples cost nothing even past the cap. Lead details stay hidden from personas who can't see the lead, keeping the board's visibility rule; samples routed to North come first so the default North salesperson sees them. No webhook to any URL and no real CRM delivery (PR 7). The deploy image currently leaves out evals/ recordings; 6c must include them.",
+  "readers": "README.md: visitors and self-hosters. docs/board.md: people running the demo. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Try it panel: form, sample button, strip, CRM panel", "docs": ["docs/board.md", "README.md"]},
+    {"behavior": "Recorded answers first in beta live mode, before the cap", "docs": ["docs/board.md", "docs/definitions.md"]},
+    {"behavior": "New sandbox routes: messages and CRM preview", "docs": ["docs/board.md"]}
+  ],
+  "untouchable": ["builds/pr6b/brief.md", "builds/pr5/**", "builds/pr6a/**", "docs/build-log.md", "PRODUCT.md"]
+}
