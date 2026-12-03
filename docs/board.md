@@ -151,6 +151,9 @@ Alerts go to the in-app Inbox, by email, and by web push. Nothing is ever sent t
 | The buyer wrote again on an owned lead | The owner |
 | An escalation fired | The people its level names |
 
+A demo-timing or replay company is quiet: the rows above still happen, but no alert is
+queued, so nothing reaches the Inbox, push or email for it. Its leads and escalation records stay.
+
 **Email digests.** Email goes out as one digest per person and team, once the oldest
 waiting alert in it is `FIRSTCALL_DIGEST_SECONDS` old (default 60). A digest that fails is
 tried again after a wait that doubles each time; after `FIRSTCALL_EMAIL_RETRIES` retries

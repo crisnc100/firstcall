@@ -72,7 +72,9 @@ This gives that company short timers and opening hours from 00:00 to 23:59 every
 leads are alerted at 1½ business minutes and admins at 4. The app displays **Demo timing**.
 To fill the empty company with a scripted day, run
 `uv run firstcall demo replay --company larkspur --script config/replay.yaml`. This keeps the
-leads for the board and discards their outgoing alerts.
+leads for the board and discards their outgoing alerts. Demo-timing and replay companies
+are quiet: they never send push or email alerts and the model never rereads them in the
+background.
 
 [Product brief](docs/product-brief.md) · [Build log](docs/build-log.md)
 
@@ -119,7 +121,8 @@ score three methods per field: rules only, model only, and combined (the rules f
 model filling only what they missed or were unsure of); seed 13 runs the shipped choice
 instead. `replay` takes the model's answers from [evals/recordings/](evals/recordings/), with
 no key and no cost. `record` and `live` call the model and spend money, at most `--budget`
-dollars per run (no more than $10).
+dollars per run (no more than $10). When `FIRSTCALL_ENV=beta`, the live model also stops at
+one $1.00 cap per UTC day for the whole site.
 [docs/rerecord.md](docs/rerecord.md) explains when and how to record answers again.
 
 [docs/definitions.md](docs/definitions.md) defines the terms Firstcall uses, including the
