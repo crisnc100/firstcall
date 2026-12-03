@@ -151,8 +151,8 @@ Alerts go to the in-app Inbox, by email, and by web push. Nothing is ever sent t
 | The buyer wrote again on an owned lead | The owner |
 | An escalation fired | The people its level names |
 
-A demo-timing or replay company is quiet: the rows above still happen, but no alert is
-queued, so nothing reaches the Inbox, push or email for it. Its leads and escalation records stay.
+A demo-timing, replay or visitor-demo company is quiet: the rows above still happen, but no
+alert is queued, so nothing reaches the Inbox, push or email for it. Its leads and escalation records stay.
 
 **Email digests.** Email goes out as one digest per person and team, once the oldest
 waiting alert in it is `FIRSTCALL_DIGEST_SECONDS` old (default 60). A digest that fails is
@@ -194,7 +194,55 @@ removed. `FIRSTCALL_PUSH_ALLOW_HTTP` lets tests use a fake push service over pla
 it is refused when `FIRSTCALL_ENV=beta`.
 
 **Links in alerts** point at `FIRSTCALL_BASE_URL`, the address people open the board at.
-With `FIRSTCALL_ENV=beta`, it must be set to something other than the local default.
+With `FIRSTCALL_ENV=beta`, it must be the board's public `https` address, and it also names the
+only web origin that may change anything in the demo.
+
+## The public demo (beta)
+
+With `FIRSTCALL_ENV=beta` the app serves one thing: a private demo for each visitor. There is
+no sign-in, no invite code and no way into a real company.
+
+**Starting.** The start screen's **Try the demo** button posts to `POST /api/sandbox`. That
+builds a new company from `config/demo.yaml` with demo timing and an empty board, plus a
+cast: a salesperson and a team lead for each team, and one admin. The visitor starts as the
+salesperson of the `north` team. The server stores only a SHA-256 hash of a random 32-byte
+secret. The secret itself goes to the browser as the `__Host-firstcall_sandbox` cookie
+(HttpOnly, Secure, SameSite=Strict, lasting a day). Pressing the button again reuses a live
+demo. A cookie for a demo that is gone gets a new one, within the limits below.
+
+**Acting as someone.** The **Act as** menu in the page's menu switches the person the
+visitor acts as (`POST /api/sandbox/persona`). Every request then runs as the selected
+person, so a lead the board hides from them stays hidden. Board writes check the demo and the
+selected person again inside their own transaction, so a write that was waiting while the
+visitor switched person or deleted the demo does not land. If a switch fails in a way the page
+cannot judge, the page reads the session again before it redraws.
+
+**What a visitor can reach.** A fixed route table decides this. A route is public (the front
+page, results page, page shells, assets), open to a demo's cookie only, or closed. Closed
+routes and unknown ones answer 404 before any work or any reading of the body; closed ones are
+public intake and its CORS preflight, sign-in, accounts, voice memos, the Inbox and push. Anything
+that changes data must also carry an `Origin` that matches `FIRSTCALL_BASE_URL`, or it gets 403.
+The company comes only from the cookie. A lead, team, message or suggestion that belongs to
+another demo gets the same 404 as one that does not exist. The page shells are public because
+they hold no data, and a link from another site arrives without the SameSite=Strict cookie.
+
+**Sending test messages.** A visitor's own messages go to `POST /api/sandbox/intake`, which takes JSON
+of at most 8 KB and stores it into that demo's own form source. The public intake endpoints do
+not work in beta.
+
+**Ending.** **Delete now** (`DELETE /api/sandbox`) locks the visitor out at once and clears
+the cookie. The demo's data is erased within about five minutes, not before the answer.
+Expiry after 24 hours ends the demo the same way. The scheduler's sweep then erases each ended
+demo in its own transaction. See [Sweep](definitions.md#the-public-demo-beta) for how.
+
+**Limits.** Each address may start 10 demos an hour, the site holds 300 live demos, and each
+demo takes 200 messages and 30 paid model reads. The page shows no counter. A visitor sees a
+limit only when it is hit: "busy" or "too many" when starting, a message-limit answer when
+sending, and "Model limit reached. Try again tomorrow." when a model read is refused.
+
+Operator commands that expect exactly one company, such as `user add`, count only companies that
+are not visitor demos, `rotate-secret` ignores a demo's sources, and `demo replay` refuses to
+target a demo.
 
 ## Run the pages locally
 
