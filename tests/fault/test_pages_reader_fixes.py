@@ -99,6 +99,10 @@ def test_profile_notes_survive_an_edit_and_a_read_appears_without_a_reload(
                 assert profile.person_fields == ["need"]
                 assert profile.notes == MODEL_NOTES
 
+            # The save toast can appear before the redraw replaces the note form.
+            expect(page.get_by_role("button", name="Edit profile")).to_have_attribute(
+                "aria-expanded", "false"
+            )
             page.get_by_label("Add a note").fill("Spoke with Dana about the yard.")
             page.get_by_role("button", name="Save note").click()
             expect(page.get_by_text("Note saved.").first).to_be_visible()
