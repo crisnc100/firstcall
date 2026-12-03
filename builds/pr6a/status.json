@@ -1,0 +1,3 @@
+{
+  "x1": {"status": "deferred", "reason": "Docs wording: the README sentence about the beta's site-wide $1 cap sits next to the eval budget text and reads as if paid evals are capped too; evals build their own gateway with their own --budget.", "fix": "Say the beta site cap covers the app's reads; paid evals use their --budget. Update the docs-table claim."}
+}

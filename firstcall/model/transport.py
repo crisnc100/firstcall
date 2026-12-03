@@ -27,6 +27,7 @@ class TransportRequest:
     schema: dict[str, Any]
     max_output_tokens: int
     timeout_seconds: float
+    retry_in_transport: bool = True
 
 
 @dataclass(frozen=True)

@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     model_key: SecretStr = SecretStr("")
     # The kill switch, FIRSTCALL_MODEL_OFF=1: no model call is made while it is set.
     model_off: bool = False
-    # Spend per org and UTC day, kept in the budget ledger so a restart does not reset it.
+    # Beta has a fixed site cap. This controls spend per org and day outside beta.
     model_daily_cap_usd: Decimal = Decimal("1.00")
     model_timeout_seconds: float = 8.0
     model_max_output_tokens: int = 400

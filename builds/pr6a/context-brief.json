@@ -1,0 +1,14 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall PR 6a-1: before visitors get private demo companies (6a-2), make the $1-a-day live model cap one site-wide cap in beta, and make demo and replay companies quiet: they never send push or email alerts and are never reread by the paid model in the background. Closes PR #11's deferred x1 and x2.",
+  "mechanism": "In beta (FIRSTCALL_ENV=beta), firstcall/model/gateway.py admits each paid attempt against a site-wide ledger keyed by UTC day (site_budget_ledger, migration 0014_site_budget, firstcall/db.py; no company column, no foreign keys). It reserves a conservative bound before the call (one token per UTF-8 byte of the prompt plus the output cap from firstcall/settings.py), commits before the transport call, and settles to the actual cost on the original UTC day; failed attempts keep their reserve. Retries and the Anthropic schema fallback (firstcall/model/anthropic.py) each reserve. Local mode keeps its per-company ledger. The reread scheduler's availability check (firstcall/pipeline/reread.py) and notes (firstcall/notes/reader.py) use the same admission. A quiet set (companies on demo timing or created by replay) is defined in firstcall/db.py: firstcall/board/alerts.py keeps escalation rows and events but queues no alert for them; firstcall/outbound/dispatch.py skips their push sends and email digests; firstcall/pipeline/reread.py and firstcall/notes/reader.py exclude them from scheduled rereads and recheck before each reader call. Initial reads of new messages still use the shared cap.",
+  "decisions": "Split from 6a-2 (sandboxes) on the security advisor's advice so changes to shared code land apart from the new sandbox surface. The conservative reserve can send work to rules-only while a little budget remains; accepted because reserves settle to actual cost after each call. Public intake still accepts large bodies in this PR; beta must not run with public intake open until 6a-2 closes it and caps bodies at 8 KB (filed LOW). Sandboxes join the quiet set in 6a-2.",
+  "readers": "README and PRODUCT.md: visitors and self-hosters. docs/board.md and docs/definitions.md: people running or configuring Firstcall. Code comments in firstcall/model, firstcall/outbound, firstcall/pipeline: the next maintainer.",
+  "base": "02392de",
+  "docMap": [
+    {"behavior": "Site-wide daily model cap in beta; local per-company cap unchanged", "docs": ["README.md", "PRODUCT.md", "docs/definitions.md", "docs/rerecord.md"]},
+    {"behavior": "Quiet demo and replay companies: no push/email alerts, no scheduled rereads", "docs": ["docs/board.md", "README.md", "docs/definitions.md"]},
+    {"behavior": "Reserve bound and settlement", "docs": ["docs/definitions.md"]}
+  ],
+  "untouchable": ["builds/pr6a/plan.md", "builds/pr6a/brief.md", "builds/pr6a/brief-6a1.md", "builds/pr6a/advisor-brief.md", "builds/pr6a/advisor-mythos.md", "builds/pr5/**", "docs/build-log.md"]
+}

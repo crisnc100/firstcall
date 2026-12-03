@@ -22,10 +22,11 @@ def test_every_domain_table_has_a_non_null_org_id() -> None:
         assert {fk.column.table.name for fk in column.foreign_keys} == {"orgs"}, name
 
 
-def test_the_exempt_tables_are_exactly_the_root_and_process_heartbeats() -> None:
-    assert {"orgs", "heartbeats"} == NOT_DOMAIN_TABLES
-    assert "org_id" not in Base.metadata.tables["orgs"].columns
-    assert "org_id" not in Base.metadata.tables["heartbeats"].columns
+def test_only_the_root_heartbeats_and_site_budget_are_company_independent() -> None:
+    assert {"orgs", "heartbeats", "site_budget_ledger"} == NOT_DOMAIN_TABLES
+    for name in NOT_DOMAIN_TABLES:
+        assert "org_id" not in Base.metadata.tables[name].columns
+    assert not Base.metadata.tables["site_budget_ledger"].foreign_keys
 
 
 def test_upgrade_on_an_empty_database_then_no_drift() -> None:

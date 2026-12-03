@@ -23,7 +23,7 @@ from firstcall.board import suggestions
 from firstcall.board.leads import team_hours
 from firstcall.core.clock import Clock
 from firstcall.core.note_read import NoteAnswer, answer_schema, parse_note_answer
-from firstcall.db import Lead, Note, Team
+from firstcall.db import Lead, Note, Team, is_quiet_org, quiet_orgs
 from firstcall.errors import log_failure
 from firstcall.model.gateway import (
     Gateway,
@@ -111,6 +111,8 @@ def _read(
     else:
         zone = _zone(session, note.lead_id)
         note_date = note.created_at.astimezone(ZoneInfo(zone)).date().isoformat()
+        if waiting == "needs_model" and is_quiet_org(session, note.org_id):
+            return "skipped"
         outcome = reader.read(note.org_id, note.id, note.text, note_date, zone)
     lead = session.get(Lead, note.lead_id, with_for_update=True, populate_existing=True)
     note = session.scalar(
@@ -149,7 +151,7 @@ def reread_notes(
         waiting = list(
             session.scalars(
                 select(Note.id)
-                .where(Note.read_state == "needs_model")
+                .where(Note.read_state == "needs_model", Note.org_id.not_in(quiet_orgs()))
                 .order_by(Note.created_at, Note.id)
                 .limit(limit)
             )
