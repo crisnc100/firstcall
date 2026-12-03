@@ -1,4 +1,5 @@
-"""Cookie-based sandbox creation, cast selection, intake and deletion."""
+"""Cookie-based sandbox creation, cast selection, intake, the visitor's message trail, the
+CRM preview and deletion."""
 
 from __future__ import annotations
 
@@ -16,11 +17,25 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from firstcall.board.accounts import viewer
+from firstcall.board.leads import visible
+from firstcall.board.tray import may_see_tray
+from firstcall.core.access import Viewer
 from firstcall.core.clock import Clock
 from firstcall.corpus.world import load_world
-from firstcall.db import SandboxSession, Source, User
+from firstcall.db import (
+    WORKING_STATUSES,
+    Lead,
+    Message,
+    ModelCall,
+    SandboxSession,
+    Source,
+    Team,
+    User,
+)
 from firstcall.intake.limits import BodyTooLargeError, RateLimiter, read_limited
 from firstcall.intake.store import Accepted, MessageLimitError, accept_message
+from firstcall.sandbox.access import SandboxViewer
+from firstcall.sandbox.crm import crm_record
 from firstcall.sandbox.sessions import (
     COOKIE,
     LIFETIME,
@@ -34,6 +49,7 @@ MAX_BYTES = 8 * 1024
 MAX_MESSAGES = 200
 SITE_FORM = "site-form"
 JSON_TYPE = "application/json"
+TRAIL_LIMIT = 20
 
 
 class Persona(BaseModel):
@@ -52,11 +68,70 @@ def _status(db: Session, row: SandboxSession) -> dict[str, Any]:
         }
         for user in db.scalars(select(User).where(User.org_id == row.org_id).order_by(User.name))
     ]
+    teams = db.scalars(select(Team).where(Team.org_id == row.org_id).order_by(Team.name))
     return {
         "cast": people,
         "viewer": next(person for person in people if person["id"] == str(row.user_id)),
         "expires_at": expires_at(row).isoformat(),
+        "listings": [
+            {"name": str(item), "team": team.name} for team in teams for item in sorted(team.items)
+        ],
     }
+
+
+def _read_by(db: Session, message: Message) -> str | None:
+    """Who read the message: the model live, a recorded model answer, or the rules alone.
+    None while it waits to be read."""
+    if message.status in WORKING_STATUSES:
+        return None
+    if message.model_answer is None:
+        return "rules"
+    replayed = db.scalar(
+        select(ModelCall.id)
+        .where(ModelCall.message_id == message.id, ModelCall.ok, ModelCall.mode == "replay")
+        .limit(1)
+    )
+    return "recording" if replayed is not None else "model"
+
+
+def _shown(db: Session, message: Message, seen_by: Viewer) -> bool:
+    """Whether the selected person may see what was read from the message. The board's own
+    rules decide: the lead it joined, or the Not-a-lead tray."""
+    if message.lead_id is not None:
+        lead = db.get(Lead, message.lead_id)
+        return lead is not None and visible(seen_by, lead)
+    if message.status == "not_a_lead":
+        return may_see_tray(seen_by)
+    return True
+
+
+def _trail_row(db: Session, message: Message, seen_by: Viewer) -> dict[str, Any]:
+    extracted = message.extracted or {}
+    team = db.get(Team, message.team_id) if message.team_id else None
+    shown = _shown(db, message, seen_by)
+    return {
+        "id": str(message.id),
+        "received_at": message.received_at.isoformat(),
+        "status": message.status,
+        "reason": message.reason,
+        "category": message.category,
+        "read_by": _read_by(db, message),
+        "model_unavailable": message.model_unavailable,
+        "hidden": not shown,
+        "fields": {
+            name: extracted.get(name) if shown else None
+            for name in ("name", "phone", "email", "item")
+        },
+        "team": None if team is None else {"id": str(team.id), "name": team.name},
+        "lead_id": str(message.lead_id) if message.lead_id else None,
+    }
+
+
+def _selected(db: Session, scope: SandboxViewer) -> Viewer | None:
+    user = db.scalar(
+        select(User).where(User.id == scope.user_id, User.org_id == scope.org_id, User.active)
+    )
+    return None if user is None else viewer(db, user)
 
 
 def sandbox_router(
@@ -103,6 +178,33 @@ def sandbox_router(
             row = find_live(db, request.cookies.get(COOKIE), clock)
             if row is not None:
                 return _status(db, row)
+        raise HTTPException(404, "not found")
+
+    @router.get("/messages")
+    def trail(request: Request) -> list[dict[str, Any]]:
+        # Every person in a demo is the same visitor, so each message is listed whoever is
+        # selected, but what was read from it shows only to a person the board lets see it.
+        scope: SandboxViewer = request.state.sandbox
+        with sessions.begin() as db:
+            seen_by = _selected(db, scope)
+            if seen_by is not None:
+                rows = db.scalars(
+                    select(Message)
+                    .where(Message.org_id == scope.org_id)
+                    .order_by(Message.received_at.desc(), Message.id)
+                    .limit(TRAIL_LIMIT)
+                )
+                return [_trail_row(db, row, seen_by) for row in rows]
+        raise HTTPException(404, "not found")
+
+    @router.get("/leads/{lead_id}/crm")
+    def crm(request: Request, lead_id: uuid.UUID) -> dict[str, Any]:
+        scope: SandboxViewer = request.state.sandbox
+        with sessions.begin() as db:
+            seen_by = _selected(db, scope)
+            lead = db.get(Lead, lead_id)
+            if seen_by is not None and lead is not None and visible(seen_by, lead):
+                return crm_record(db, lead)
         raise HTTPException(404, "not found")
 
     @router.post("/persona")

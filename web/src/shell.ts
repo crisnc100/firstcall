@@ -105,7 +105,8 @@ export function setTitle(title: string): void {
   if (slot) slot.textContent = title;
 }
 
-export function frame(root: HTMLElement, reset: () => void): HTMLElement {
+/** `aside`, when given, sits beside the page on a wide screen and under it on a narrow one. */
+export function frame(root: HTMLElement, reset: () => void, aside?: HTMLElement): HTMLElement {
   const s = session();
   if (!s) throw new Error("frame needs a session");
   const badge = h("span", { class: "count num", text: String(unread), attrs: { hidden: unread === 0 } });
@@ -177,7 +178,7 @@ export function frame(root: HTMLElement, reset: () => void): HTMLElement {
     h("a", { class: "skip", text: "Skip to content", attrs: { href: "#main" } }),
     header,
     timing,
-    main,
+    aside ? h("div", { class: "with-aside" }, main, aside) : main,
     bottom,
   );
   unreadShown = { badge, words: unreadWords };

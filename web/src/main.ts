@@ -9,6 +9,7 @@ import { detailPage } from "./pages/detail";
 import { inboxPage } from "./pages/inbox";
 import { minePage, poolPage, unassignedPage } from "./pages/lists";
 import { sandboxStart } from "./pages/sandbox";
+import { tryItPanel } from "./pages/tryit";
 import { rememberRoute, signInPage } from "./pages/signin";
 import { trayMessagePage, trayPage } from "./pages/tray";
 import { usersPage } from "./pages/users";
@@ -93,7 +94,8 @@ async function render(page: Page, params: Record<string, string>): Promise<void>
     navigate(homeFor(s), true);
     return;
   }
-  const main = frame(root, reset);
+  const panel = beta ? tryItPanel() : null;
+  const main = frame(root, reset, panel?.element);
   const pageCleanup = page(main, params);
   const demo = sandbox();
   const expiry = demo ? window.setTimeout(() => {
@@ -102,6 +104,7 @@ async function render(page: Page, params: Record<string, string>): Promise<void>
   }, Math.max(0, Date.parse(demo.expires_at) - serverNow())) : undefined;
   cleanup = () => {
     pageCleanup?.();
+    panel?.stop();
     window.clearTimeout(expiry);
   };
   if (watches(s) || inTeam(s)) window.scrollTo(0, 0);

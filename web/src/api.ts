@@ -141,6 +141,31 @@ export interface Sandbox {
   cast: User[];
   viewer: User;
   expires_at: string;
+  listings: { name: string; team: string }[];
+}
+
+/** A message the demo's visitor sent, with what the pipeline did with it. */
+export interface TrailRow {
+  id: string;
+  received_at: string;
+  status: string;
+  reason: string | null;
+  category: string | null;
+  /** null while the message waits to be read. */
+  read_by: "model" | "recording" | "rules" | null;
+  model_unavailable: string | null;
+  /** True when the selected person may not see the lead or tray it went to; the fields are then empty. */
+  hidden: boolean;
+  fields: { name: string | null; phone: string | null; email: string | null; item: string | null };
+  team: { id: string; name: string } | null;
+  lead_id: string | null;
+}
+
+export interface CrmRecord {
+  lead_id: string;
+  contact: { name: string | null; email: string | null; phone: string | null };
+  deal: { stage: string; listing: string | null; team: string | null; owner: string | null; created_at: string };
+  activities: { type: string; at: string; by?: string; [detail: string]: unknown }[];
 }
 
 export const beta = document.documentElement.hasAttribute("data-beta");

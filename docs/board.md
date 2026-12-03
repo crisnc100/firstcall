@@ -230,6 +230,34 @@ they hold no data, and a link from another site arrives without the SameSite=Str
 of at most 8 KB and stores it into that demo's own form source. The public intake endpoints do
 not work in beta.
 
+**The Try it panel.** Beside the board (under it on a phone) the visitor can send a lead in
+two ways, with no CRM to connect:
+
+- **Send a sample lead** sends one of a few buyer messages from the seed-11 eval set
+  (`web/src/samples.json`), byte for byte. The sandbox copies `config/demo.yaml` exactly, so
+  the model's recorded answer to that message is found and replayed: no model call, no cost,
+  and no paid read counted. In beta, live mode looks for a recorded answer before it calls
+  the model.
+- **The contact form** of a made-up Larkspur Realty site has a name, email, phone, message
+  and a listing menu drawn from the demo's own listings. A listing sends the lead to that
+  listing's team; no listing sends it to Unassigned. The live model reads what was typed,
+  within the shared $1 a day cap, and the form says so in one line. Once the cap is reached,
+  the rules read it alone, and only then the panel shows "Model limit reached. Try again
+  tomorrow." The cap is checked before the recordings, so samples are read by rules then too.
+
+**What happened to your messages** (`GET /api/sandbox/messages`) lists the demo's latest 20
+messages: received, read by the model live, by a recorded answer or by the rules alone, the
+fields read, and where it went (a team's pool and why, Unassigned and why, a known buyer's
+lead, or the Not-a-lead tray). Sending the same form again within 10 minutes stores nothing,
+so the panel says it was a duplicate. Every person in a demo is the same visitor, so every
+message is listed whoever is selected. What was read from a message, and the link to its lead,
+show only to a person the board lets see that lead or the tray.
+
+**What your CRM would receive** sits on a lead's page. It is built from the lead's events
+(`GET /api/sandbox/leads/{lead_id}/crm`): the contact, the deal stage, the listing, team and
+owner, the activities, and the JSON a CRM would get. It follows the same rule as the lead page,
+and nothing is sent anywhere.
+
 **Ending.** **Delete now** (`DELETE /api/sandbox`) locks the visitor out at once and clears
 the cookie. The demo's data is erased within about five minutes, not before the answer.
 Expiry after 24 hours ends the demo the same way. The scheduler's sweep then erases each ended
