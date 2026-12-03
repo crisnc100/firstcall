@@ -81,8 +81,9 @@ background. A visitor's private demo company is quiet too.
 Sales and marketing teams lose inbound leads when nobody owns them. A visitor can see the fix
 without signing up: with `FIRSTCALL_ENV=beta`, **Try the demo** gives them a private company
 of their own, with no login and no invite code. They can act as each person in it, claim and
-work leads, and send test messages. Nobody else can see or touch it. It is deleted after a day,
-or at once when they press **Delete now**. The setup, limits and cleanup are in
+work leads, and send test messages. Nobody else can see or touch it. It ends after a day, or
+when they press **Delete now**, which locks it at once; its data is erased within about five
+minutes. The setup, limits and cleanup are in
 [docs/board.md](docs/board.md#the-public-demo-beta) and
 [docs/definitions.md](docs/definitions.md#the-public-demo-beta).
 
