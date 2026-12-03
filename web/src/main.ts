@@ -1,13 +1,14 @@
 import "./styles/rail-tokens.css";
 import "./styles/app.css";
 
-import { loadSession, session, whenSignedOut } from "./api";
+import { beta, loadSession, sandbox, serverNow, session, whenSignedOut } from "./api";
 import { accountPage } from "./pages/account";
 import { alertsPage } from "./pages/alerts";
 import { dashboardPage } from "./pages/dashboard";
 import { detailPage } from "./pages/detail";
 import { inboxPage } from "./pages/inbox";
 import { minePage, poolPage, unassignedPage } from "./pages/lists";
+import { sandboxStart } from "./pages/sandbox";
 import { rememberRoute, signInPage } from "./pages/signin";
 import { trayMessagePage, trayPage } from "./pages/tray";
 import { usersPage } from "./pages/users";
@@ -17,8 +18,22 @@ import { frame, leadsTeams, homeFor, inTeam, watches } from "./shell";
 
 const root = document.getElementById("app") as HTMLElement;
 let cleanup: Cleanup = () => undefined;
+let renderVersion = 0;
 
-route("/signin", (_, __) => signInPage(root));
+function reset(): void {
+  renderVersion += 1;
+  cleanup();
+  cleanup = () => undefined;
+  root.replaceChildren();
+}
+
+if (beta) {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
+}
+
+route("/signin", () => beta ? sandboxStart(root) : signInPage(root));
 route("/pool", poolPage);
 route("/pool/:teamId", poolPage);
 route("/mine", minePage);
@@ -45,11 +60,17 @@ const ALLOWED: Record<string, (roles: string[], team: boolean) => boolean> = {
 
 whenSignedOut(() => {
   if (window.location.pathname === "/signin") return;
-  rememberRoute();
-  navigate("/signin?expired=1", true);
+  if (beta) {
+    reset();
+    window.location.replace("/signin");
+  } else {
+    rememberRoute();
+    navigate("/signin?expired=1", true);
+  }
 });
 
 async function render(page: Page, params: Record<string, string>): Promise<void> {
+  const version = ++renderVersion;
   cleanup();
   cleanup = () => undefined;
   const path = window.location.pathname;
@@ -58,8 +79,9 @@ async function render(page: Page, params: Record<string, string>): Promise<void>
     return;
   }
   const s = session() ?? (await loadSession().catch(() => null));
+  if (version !== renderVersion) return;
   if (!s) {
-    rememberRoute();
+    if (!beta) rememberRoute();
     navigate("/signin", true);
     return;
   }
@@ -71,8 +93,17 @@ async function render(page: Page, params: Record<string, string>): Promise<void>
     navigate(homeFor(s), true);
     return;
   }
-  const main = frame(root);
-  cleanup = page(main, params) ?? cleanup;
+  const main = frame(root, reset);
+  const pageCleanup = page(main, params);
+  const demo = sandbox();
+  const expiry = demo ? window.setTimeout(() => {
+    reset();
+    window.location.replace("/signin");
+  }, Math.max(0, Date.parse(demo.expires_at) - serverNow())) : undefined;
+  cleanup = () => {
+    pageCleanup?.();
+    window.clearTimeout(expiry);
+  };
   if (watches(s) || inTeam(s)) window.scrollTo(0, 0);
 }
 

@@ -1,6 +1,6 @@
 // Push alerts for this browser. Permission is asked only from the button, never on load.
 
-import { api } from "../api";
+import { api, beta } from "../api";
 import { h, link, remember } from "../dom";
 import { icon } from "../icons";
 import { busy } from "../leadlist";
@@ -64,6 +64,13 @@ async function find(): Promise<Found> {
 
 export function alertsPage(main: HTMLElement): Cleanup {
   setTitle("Alerts on this device");
+  if (beta) {
+    main.replaceChildren(
+      h("h1", { text: "Alerts on this device" }),
+      h("p", { text: "Push and email alerts are off in the demo." }),
+    );
+    return () => undefined;
+  }
   const status = h("p", { class: "line", attrs: { role: "status" } }, "Checking this browser…");
   const control = h("div", {});
   const error = h("p", { class: "danger-text", attrs: { hidden: true } });

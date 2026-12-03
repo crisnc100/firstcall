@@ -1,7 +1,7 @@
 // Working a lead: notes and the contacts they log, the buyer profile, the open follow-up,
 // and the outcome, reopen and delete controls.
 
-import { api, ApiError, type LeadDetail, type Note, type Profile } from "../api";
+import { api, ApiError, beta, MODEL_LIMIT, type LeadDetail, type Note, type Profile } from "../api";
 import { announce, h } from "../dom";
 import { LOST_REASONS } from "../labels";
 import { shortTime } from "../format";
@@ -136,7 +136,8 @@ const CLOSED_WORD: Record<string, string> = {
 function readParts(lead: LeadDetail, note: Note, reload: () => Promise<void>): HTMLElement[] {
   const parts: HTMLElement[] = [];
   const line = note.read_reason === "not_transcribed" ? NOT_TRANSCRIBED : READ_LINE[note.read_state];
-  if (line) parts.push(h("p", { class: "muted sm read-state", text: line }));
+  if (beta && note.read_reason === "budget") parts.push(h("p", { class: "notice", text: MODEL_LIMIT }));
+  else if (line) parts.push(h("p", { class: "muted sm read-state", text: line }));
   if (note.clean_note) parts.push(h("p", { class: "sm tidied" }, h("strong", { text: "Tidied: " }), note.clean_note));
   for (const suggestion of note.suggestions) {
     const word = ACTION_WORD[suggestion.kind] ?? suggestion.kind;
@@ -171,7 +172,7 @@ function noteForm(lead: LeadDetail, reload: () => Promise<void>): HTMLElement {
   }
   const status = h("div", { attrs: { role: "status" } });
   const save = h("button", { class: "btn primary", text: "Save note", attrs: { type: "submit" } });
-  const form = h("form", { class: "note-form" }, ...fields, h("div", { class: "row-buttons" }, save), memo(lead, action, status, reload), status);
+  const form = h("form", { class: "note-form" }, ...fields, h("div", { class: "row-buttons" }, save), beta ? null : memo(lead, action, status, reload), status);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const body = { text: text.value, action: action.value || null };

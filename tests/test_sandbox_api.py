@@ -17,6 +17,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.routing import Route
+from starlette.types import Message as ASGIMessage
 
 from firstcall import api
 from firstcall.board import accounts, leads
@@ -99,12 +101,16 @@ def send_form(browser: TestClient, name: str) -> uuid.UUID:
 
 def test_route_table_matches_registered_routes_and_refuses_closed_routes() -> None:
     app = api.create_app(settings())
-    registered = {(method, route.path) for route in app.routes for method in route.methods}
+    registered = set()
+    for route in app.routes:
+        assert isinstance(route, Route)
+        registered.update((method, route.path) for method in route.methods or ())
     assert registered == set(BETA_ROUTES) - {
         ("GET", path)
         for path in ("/inbox", "/account", "/admin/users", "/manifest.webmanifest", "/sw.js")
     }
     assert len(BETA_ROUTES) == len(PUBLIC) + len(SANDBOX) + len(CLOSED)
+    app.get("/api/unlisted")(lambda: pytest.fail("unlisted handler ran"))
     beta = client(app)
     for method, template in CLOSED | SANDBOX:
         path = re.sub(r"\{[^}]+\}", str(MISSING), template)
@@ -114,6 +120,7 @@ def test_route_table_matches_registered_routes_and_refuses_closed_routes() -> No
     for method, path in (
         ("POST", "/pool"),
         ("HEAD", "/healthz"),
+        ("GET", "/api/unlisted"),
         ("GET", "/extra"),
         ("POST", "/api/sandbox/"),
     ):
@@ -158,7 +165,7 @@ async def request_without_body_read(
     async def receive() -> dict[str, Any]:
         pytest.fail("request body was read before access was checked")
 
-    async def send(event: dict[str, Any]) -> None:
+    async def send(event: ASGIMessage) -> None:
         nonlocal status
         if event["type"] == "http.response.start":
             status = event["status"]
@@ -182,10 +189,11 @@ async def request_without_body_read(
 
 @pytest.mark.anyio
 async def test_beta_refusals_happen_before_lookup_or_body() -> None:
-    def forbidden_lookup() -> None:
-        pytest.fail("a closed or cross-origin route touched the database")
+    class NoDatabase(sessionmaker[Session]):
+        def __call__(self, **kwargs: Any) -> Session:
+            pytest.fail("a closed or cross-origin route touched the database")
 
-    beta = api.create_app(settings(), sessions=forbidden_lookup)
+    beta = api.create_app(settings(), sessions=NoDatabase())
     for method in ("POST", "OPTIONS"):
         for path in ("/intake/site-form", "/intake/site-form/example"):
             assert await request_without_body_read(beta, method, path, WRITE) == 404
@@ -261,11 +269,18 @@ def test_start_reuse_rollback_delete_and_expiry(
         == NOT_FOUND
     )
 
-    clear = beta.delete("/api/sandbox", headers=WRITE)
+    clear_cookie = routes.Response.delete_cookie
+
+    def check_end(response: routes.Response, *args: Any, **kwargs: Any) -> None:
+        with sessions() as db:
+            assert db.get_one(SandboxSession, org).ended_at == clock.now()
+        clear_cookie(response, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(routes.Response, "delete_cookie", check_end)
+        clear = beta.delete("/api/sandbox", headers=WRITE)
     assert clear.status_code == 204
     assert "Max-Age=0" in clear.headers["set-cookie"]
-    with sessions() as db:
-        assert db.get_one(SandboxSession, org).ended_at == clock.now()
     stale = client(app)
     stale.cookies.set(COOKIE, token)
     assert stale.get("/api/session").json() == NOT_FOUND
