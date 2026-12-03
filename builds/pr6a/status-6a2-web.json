@@ -1,0 +1,4 @@
+{
+  "f1": {"status": "fixed", "reason": "After an uncertain persona switch the page re-reads GET /api/sandbox and rebuilds the viewer; the existing session refresh rebuilds the board when it sees a switch (235421a). Server writes always act as the current persona."},
+  "x1": {"status": "deferred", "reason": "Cross-tab display lag: another tab keeps showing the previous persona until its session refresh runs. The server acts as the current persona for every write (f1 in the api slice), so only the label lags.", "fix": "Broadcast persona changes to other tabs (BroadcastChannel) or re-read the session before each write."}
+}
