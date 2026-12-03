@@ -53,7 +53,7 @@ KEPT_SCRUBBED: dict[str, tuple[str, ...]] = {
 }
 NOT_LEAD_DATA = {
     "orgs", "teams", "agents", "sources", "users", "memberships", "user_sessions",
-    "push_subscriptions", "budget_ledger", "heartbeats", "followup_runs",
+    "push_subscriptions", "budget_ledger", "site_budget_ledger", "heartbeats", "followup_runs",
     # Kept for the cost page; it points at a message row, which delete keeps.
     "model_calls",
 }  # fmt: skip
