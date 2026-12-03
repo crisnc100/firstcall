@@ -163,14 +163,14 @@ export class ApiError extends Error {
 let csrf = "";
 let skewMs = 0;
 let current: Session | null = null;
-let onSignedOut: (() => void) | null = null;
+let onSessionChanged: ((fresh: Session | null) => void) | null = null;
 
 export function serverNow(): number {
   return Date.now() + skewMs;
 }
 
-export function whenSignedOut(handler: () => void): void {
-  onSignedOut = handler;
+export function whenSessionChanged(handler: (fresh: Session | null) => void): void {
+  onSessionChanged = handler;
 }
 
 export function session(): Session | null {
@@ -215,11 +215,14 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     // The token may have rotated (a new sign-in in another tab); fetch it and try once more.
     if (await loadSession()) response = await send(method, path, body);
   }
-  const ended = beta && response.status === 404 && current !== null && !path.startsWith("/sandbox") &&
-    (await send("GET", "/sandbox").catch(() => null))?.status === 404;
-  if (ended || (response.status === 401 && path !== "/session")) {
+  if (beta && response.status === 404 && current && !path.startsWith("/sandbox")) {
+    const previous = current.user.id;
+    const fresh = await loadSession().catch(() => undefined);
+    if (fresh !== undefined && fresh?.user.id !== previous) onSessionChanged?.(fresh);
+  }
+  if (response.status === 401 && path !== "/session") {
     current = null;
-    onSignedOut?.();
+    onSessionChanged?.(null);
   }
   if (!response.ok) throw new ApiError(response.status, await detail(response));
   if (response.status === 204) return undefined as T;

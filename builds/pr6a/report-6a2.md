@@ -21,3 +21,12 @@ The targeted suite uses native PostgreSQL 17 with UTC session defaults. Chromium
 
 - Targeted pytest: 169 passed, including 17 new sandbox tests. The first wider run had two timezone-format failures with the native database's New York default. Both passed with UTC.
 - Lint, secret scan and the web build passed.
+
+## Fix round
+
+- **Applied:** All beta board mutations use the cookie's live session and current viewer in the write transaction. This covers lead actions, notes, profiles, suggestions, lead deletion and tray rescue. The route gate still checks ownership before the body arrives. Board reads need only that admission snapshot, and local calls still use their session and CSRF checks.
+- **Applied:** Delete now, persona selection and intake retain exclusive session-row locks. The board's key-share lock excludes those writes. Paid admission uses a compatible no-key-update lock because message processing can hold the message row before checking the paid counter. The sweep still takes its exclusive lock. Start, status and route admission sample expiry during their session lookup.
+- **Applied:** The persona picker removes old views before posting and loads the session after an uncertain response. A board 404 or Delete now 404 that already refreshes the session also rebuilds the page if the viewer changed. Initial load and restored browser pages already load the session.
+- **Not handled:** Normal polls, focus and successful writes fetch no session. Proactive cross-tab refresh needs a new signal, such as BroadcastChannel. An expected-viewer check on writes would also close the interval before another tab handles that signal.
+
+Against the prior code, three delayed-body checks and the lost-response browser check failed. With the fix, 15 API and 3 browser tests passed on native PostgreSQL 17. Lint and the web build passed.

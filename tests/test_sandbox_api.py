@@ -11,10 +11,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.routing import Route
@@ -29,6 +30,7 @@ from firstcall.db import (
     Agent,
     Job,
     Lead,
+    LeadProfile,
     Message,
     Note,
     NoteSuggestion,
@@ -522,3 +524,59 @@ def test_intake_caps_stream_and_deduplicates_at_atomic_message_limit(
         )
         assert db.scalar(select(func.count()).select_from(Job).where(Job.org_id == org)) == 2
         assert db.get_one(Message, uuid.UUID(first.json()["message_id"])).raw == exact
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("change", ["delete", "switch", "expire"])
+async def test_profile_rechecks_session_after_body_wait(
+    app: FastAPI,
+    sessions: sessionmaker[Session],
+    clock: FakeClock,
+    change: str,
+) -> None:
+    beta = client(app)
+    cast = start(beta)
+    message = send_form(beta, "Buyer Alpha")
+    assert run_one(sessions, clock, 60, 5)
+    with sessions() as db:
+        lead = db.get_one(Message, message).lead_id
+    path = f"/api/leads/{lead}/profile"
+    assert beta.post(f"/api/leads/{lead}/claim", headers=WRITE).status_code == 200
+
+    async def body():
+        if change == "delete":
+            assert beta.delete("/api/sandbox", headers=WRITE).status_code == 204
+        elif change == "switch":
+            switch(beta, cast, "South Salesperson")
+        else:
+            clock.advance(hours=24)
+        yield b'{"need":"A garage"}'
+
+    headers = {
+        **WRITE,
+        "Cookie": f"{COOKIE}={beta.cookies[COOKIE]}",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url=ORIGIN
+    ) as delayed:
+        reply = await delayed.put(path, headers=headers, content=body())
+    assert (reply.status_code, reply.json()) == (404, NOT_FOUND)
+    with sessions() as db:
+        assert db.scalar(select(LeadProfile.id).where(LeadProfile.lead_id == lead)) is None
+
+
+def test_board_session_lock_allows_paid_admission(
+    app: FastAPI,
+    sessions: sessionmaker[Session],
+    clock: FakeClock,
+) -> None:
+    beta = client(app)
+    org = org_of(sessions, start(beta))
+    with sessions.begin() as board:
+        assert sandbox_sessions.find_live(board, beta.cookies[COOKIE], clock, lock="key_share")
+        with sessions.begin() as paid:
+            paid.execute(text("SET LOCAL lock_timeout = '100ms'"))
+            assert sandbox_sessions.reserve_paid_read(paid, org)
+    with sessions() as db:
+        assert db.get_one(SandboxSession, org).paid_reads == 1

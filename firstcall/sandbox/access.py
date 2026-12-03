@@ -148,7 +148,7 @@ def _scope_viewer(
     sessions: sessionmaker[Any], clock: Clock, token: str | None, ids: dict[str, str]
 ) -> SandboxViewer | None:
     with sessions.begin() as db:
-        row = find_live(db, token, clock.now())
+        row = find_live(db, token, clock)
         if row is None:
             return None
         try:

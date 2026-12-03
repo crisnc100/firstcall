@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 import uvicorn
-from playwright.sync_api import Browser, expect
+from playwright.sync_api import Browser, Route, expect
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -174,4 +174,51 @@ def test_browser_starts_switches_clears_and_deletes_a_private_demo(
         assert other.request.get("/api/sandbox").status == 404
     finally:
         other.close()
+        context.close()
+
+
+def test_browser_recovers_when_persona_switch_response_is_lost(
+    browser: Browser, beta_url: str
+) -> None:
+    context = browser.new_context(base_url=beta_url, ignore_https_errors=True)
+    try:
+        page = context.new_page()
+        page.goto("/signin")
+        page.get_by_role("button", name="Try the demo").click()
+        old = page.get_by_role("button", name="North Salesperson")
+        old.click()
+
+        def lose_reply(route: Route) -> None:
+            assert route.fetch().ok
+            route.abort()
+
+        page.route("**/api/sandbox/persona", lose_reply)
+        page.get_by_role("combobox", name="Act as").select_option(label="North Team lead")
+        expect(page.get_by_role("button", name="North Team lead")).to_be_visible()
+        expect(old).to_have_count(0)
+    finally:
+        context.close()
+
+
+def test_browser_refreshes_its_viewer_on_existing_board_404_check(
+    browser: Browser,
+    beta_url: str,
+) -> None:
+    context = browser.new_context(base_url=beta_url, ignore_https_errors=True)
+    try:
+        stale, switching = context.new_page(), context.new_page()
+        stale.goto("/signin")
+        stale.get_by_role("button", name="Try the demo").click()
+        expect(stale.get_by_role("button", name="North Salesperson")).to_be_visible()
+        switching.goto("/pool")
+        switching.get_by_role("button", name="North Salesperson").click()
+        switching.get_by_role("combobox", name="Act as").select_option(label="North Team lead")
+        expect(switching.get_by_role("button", name="North Team lead")).to_be_visible()
+
+        stale.evaluate("""() => {
+            history.pushState(null, "", "/leads/00000000-0000-0000-0000-000000000000");
+            window.dispatchEvent(new PopStateEvent("popstate"));
+        }""")
+        expect(stale.get_by_role("button", name="North Team lead")).to_be_visible()
+    finally:
         context.close()

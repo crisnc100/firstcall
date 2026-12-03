@@ -78,7 +78,7 @@ def sandbox_router(
         try:
             with sessions.begin() as db:
                 now = clock.now()
-                row = find_live(db, request.cookies.get(COOKIE), now)
+                row = find_live(db, request.cookies.get(COOKIE), clock)
                 if row is None:
                     row, token = create(db, world, now, lambda: creation.allow(address))
                 result = _status(db, row)
@@ -100,7 +100,7 @@ def sandbox_router(
     @router.get("")
     def status(request: Request) -> dict[str, Any]:
         with sessions.begin() as db:
-            row = find_live(db, request.cookies.get(COOKIE), clock.now())
+            row = find_live(db, request.cookies.get(COOKIE), clock)
             if row is not None:
                 return _status(db, row)
         raise HTTPException(404, "not found")
@@ -108,7 +108,7 @@ def sandbox_router(
     @router.post("/persona")
     def persona(request: Request, body: Persona) -> dict[str, Any]:
         with sessions.begin() as db:
-            row = find_live(db, request.cookies.get(COOKIE), clock.now(), lock=True)
+            row = find_live(db, request.cookies.get(COOKIE), clock, lock="update")
             if row is not None:
                 target = db.scalar(
                     select(User.id).where(
@@ -123,10 +123,9 @@ def sandbox_router(
     @router.delete("", status_code=204)
     def end(request: Request) -> Response:
         with sessions.begin() as db:
-            now = clock.now()
-            row = find_live(db, request.cookies.get(COOKIE), now, lock=True)
+            row = find_live(db, request.cookies.get(COOKIE), clock, lock="update")
             if row is not None:
-                row.ended_at = now
+                row.ended_at = clock.now()
         if row is None:
             raise HTTPException(404, "not found")
         response = Response(status_code=204)
@@ -136,7 +135,7 @@ def sandbox_router(
     def store(token: str | None, slug: str, raw: bytes, headers: Any) -> Accepted:
         with sessions.begin() as db:
             # Intake holds the session row through the count and insert, including across APIs.
-            row = find_live(db, token, clock.now(), lock=True)
+            row = find_live(db, token, clock, lock="update")
             if row is not None:
                 source = db.scalar(
                     select(Source).where(Source.org_id == row.org_id, Source.slug == slug)

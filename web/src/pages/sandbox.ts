@@ -47,15 +47,25 @@ export function sandboxControls(reset: () => void): HTMLElement {
   const error = h("p", { class: "danger-text", attrs: { role: "alert" } });
   const expiry = new Date(demo.expires_at);
 
-  async function change(deleting: boolean): Promise<void> {
+  async function switchPersona(userId: string): Promise<void> {
+    reset();
+    let destination = "/pool";
+    try {
+      await api("POST", "/sandbox/persona", { user_id: userId });
+    } catch {
+      if (await loadSession().catch(() => undefined) === null) destination = "/signin";
+    }
+    window.location.replace(destination);
+  }
+
+  async function deleteDemo(): Promise<void> {
     select.disabled = true;
     remove.disabled = true;
     error.textContent = "";
     try {
-      if (deleting) await api("DELETE", "/sandbox");
-      else await api("POST", "/sandbox/persona", { user_id: select.value });
+      await api("DELETE", "/sandbox");
       reset();
-      window.location.replace(deleting ? "/signin" : "/pool");
+      window.location.replace("/signin");
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 404) {
         const live = await loadSession().catch(() => undefined);
@@ -64,16 +74,20 @@ export function sandboxControls(reset: () => void): HTMLElement {
           window.location.replace("/signin");
           return;
         }
+        if (live && live.user.id !== demo.viewer.id) {
+          reset();
+          window.location.replace("/pool");
+          return;
+        }
       }
-      error.textContent = deleting ? "Couldn’t delete your demo. Try again." : "Couldn’t switch people. Try again.";
-      select.value = demo.viewer.id;
+      error.textContent = "Couldn’t delete your demo. Try again.";
       select.disabled = false;
       remove.disabled = false;
     }
   }
 
-  select.addEventListener("change", () => void change(false));
-  remove.addEventListener("click", () => void change(true));
+  select.addEventListener("change", () => void switchPersona(select.value));
+  remove.addEventListener("click", () => void deleteDemo());
   return h("div", { class: "sandbox-controls" },
     h("label", {}, "Act as", select),
     h("p", { class: "muted sm", text: `Expires ${expiry.toLocaleString()}` }),

@@ -1,7 +1,7 @@
 import "./styles/rail-tokens.css";
 import "./styles/app.css";
 
-import { beta, loadSession, sandbox, serverNow, session, whenSignedOut } from "./api";
+import { beta, loadSession, sandbox, serverNow, session, whenSessionChanged } from "./api";
 import { accountPage } from "./pages/account";
 import { alertsPage } from "./pages/alerts";
 import { dashboardPage } from "./pages/dashboard";
@@ -58,11 +58,11 @@ const ALLOWED: Record<string, (roles: string[], team: boolean) => boolean> = {
   "/admin": (roles) => roles.includes("admin"),
 };
 
-whenSignedOut(() => {
+whenSessionChanged((fresh) => {
   if (window.location.pathname === "/signin") return;
   if (beta) {
     reset();
-    window.location.replace("/signin");
+    window.location.replace(fresh ? homeFor(fresh) : "/signin");
   } else {
     rememberRoute();
     navigate("/signin?expired=1", true);

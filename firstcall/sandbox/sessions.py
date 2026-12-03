@@ -6,11 +6,13 @@ import secrets
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from firstcall.board.accounts import create_user, hash_token
+from firstcall.core.clock import Clock
 from firstcall.corpus.world import World
 from firstcall.db import Membership, Org, SandboxSession, Team
 from firstcall.locks import lock_all
@@ -38,16 +40,23 @@ def live_at(now: datetime):
 
 
 def find_live(
-    db: Session, token: str | None, now: datetime, *, lock: bool = False
+    db: Session,
+    token: str | None,
+    clock: Clock,
+    *,
+    lock: Literal["key_share", "update"] | None = None,
 ) -> SandboxSession | None:
     if not token or len(token) != 43:
         return None
     query = select(SandboxSession).where(SandboxSession.token_hash == hash_token(token))
-    row = db.scalar(query.with_for_update() if lock else query)
+    if lock is not None:
+        shared = lock == "key_share"
+        query = query.with_for_update(read=shared, key_share=shared)
+    row = db.scalar(query)
     if row is None or row.ended_at is not None:
         return None
     expires = expires_at(row)
-    if now >= expires:
+    if clock.now() >= expires:
         db.execute(
             update(SandboxSession)
             .where(SandboxSession.org_id == row.org_id, SandboxSession.ended_at.is_(None))
@@ -92,7 +101,8 @@ def create(
 
 
 def reserve_paid_read(db: Session, org_id: uuid.UUID) -> bool:
-    row = db.get(SandboxSession, org_id, with_for_update=True)
+    # FOR NO KEY UPDATE lets a worker reserve while a board write holds FOR KEY SHARE.
+    row = db.get(SandboxSession, org_id, with_for_update={"key_share": True})
     if row is None:
         return True
     if row.paid_reads >= MAX_PAID_READS:

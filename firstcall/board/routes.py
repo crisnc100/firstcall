@@ -56,6 +56,7 @@ from firstcall.db import (
 from firstcall.intake.limits import BodyTooLargeError, RateLimiter, read_limited
 from firstcall.outbound.push import endpoint_allowed
 from firstcall.pipeline.process import source_rules
+from firstcall.sandbox.sessions import COOKIE, find_live
 from firstcall.settings import Settings
 from firstcall.voice import audio
 
@@ -175,18 +176,23 @@ def board_router(
 
     @contextmanager
     def caller(request: Request, writes: bool) -> Iterator[tuple[Session, Caller]]:
-        with sessions.begin() as db:
-            if settings.env == "beta":
+        if settings.env == "beta":
+            with sessions.begin() as db:
                 scope = request.state.sandbox
-                user = db.scalar(
-                    select(User).where(
-                        User.id == scope.user_id, User.org_id == scope.org_id, User.active
+                if writes:
+                    # The request body can outlast the persona or session seen by the gate.
+                    scope = find_live(db, request.cookies.get(COOKIE), clock, lock="key_share")
+                if scope is not None:
+                    user = db.scalar(
+                        select(User).where(
+                            User.id == scope.user_id, User.org_id == scope.org_id, User.active
+                        )
                     )
-                )
-                if user is None:
-                    _not_found()
-                yield db, Caller(user, accounts.viewer(db, user), None)
-                return
+                    if user is not None:
+                        yield db, Caller(user, accounts.viewer(db, user), None)
+                        return
+            _not_found()
+        with sessions.begin() as db:
             found = accounts.find_session(db, request.cookies.get(SESSION_COOKIE), clock)
             if found is None:
                 raise HTTPException(401, "sign in first")
