@@ -86,7 +86,8 @@ class AnthropicTransport:
                 log.warning(
                     "structured output refused (%s); output mode now %s", message, JSON_PROMPT
                 )
-                response = self._post(request)
+                if request.retry_in_transport:
+                    response = self._post(request)
         if response.status_code != 200:
             raise TransportError(f"HTTP {response.status_code}: {_error_message(response)}")
         try:

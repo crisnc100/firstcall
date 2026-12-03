@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from firstcall.db import Alert, Lead, Membership, PushSend, PushSubscription, User
+from firstcall.db import Alert, Lead, Membership, PushSend, PushSubscription, User, is_quiet_org
 
 
 def _active(session: Session, org_id: uuid.UUID) -> list[User]:
@@ -54,6 +54,8 @@ def queue(
     session: Session, lead: Lead, kind: str, cause: str, users: Iterable[User], now: datetime
 ) -> int:
     """Queue one alert per user. Returns how many were new."""
+    if is_quiet_org(session, lead.org_id):
+        return 0
     made = 0
     for user in {u.id: u for u in users}.values():
         alert_id = session.scalar(

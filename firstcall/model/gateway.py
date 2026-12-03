@@ -13,18 +13,18 @@ Modes:
 - live: real calls under the budget guard.
 - offline: no calls; every message takes the rules path.
 
-The budget is reserved before a call and settled after it, in the budget ledger, inside a
-row lock. A crash during a call leaves the reservation charged, so the ledger can run high
-but never low. A failed attempt keeps its reservation for the same reason: a provider may
-bill a call that timed out on our side.
+Each reservation and settlement locks the ledger row. Failed or interrupted attempts
+keep their reservations because the provider may bill a call that timed out on our side.
 """
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from dataclasses import dataclass
-from decimal import Decimal
+from datetime import UTC, date
+from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from firstcall.core.clock import Clock
-from firstcall.db import BudgetLedger, ModelCall
+from firstcall.db import BudgetLedger, ModelCall, SiteBudgetLedger
 from firstcall.model.prices import Price, load_prices
 from firstcall.model.prompts import SYSTEM_PROMPTS, user_message
 from firstcall.model.recordings import Recording, Recordings, request_key
@@ -49,9 +49,9 @@ from firstcall.model.transport import (
 from firstcall.settings import Settings
 
 ATTEMPTS = 2
-# Prompt tokens are estimated at one per three characters, more than English text uses, so
-# the pre-check errs toward refusing.
 CHARS_PER_TOKEN = 3
+SITE_DAILY_CAP_USD = Decimal("1.00")
+SITE_COST_UNIT = Decimal("0.000000001")
 
 KILL_SWITCH = "kill_switch"
 OFFLINE = "offline"
@@ -112,6 +112,7 @@ class GatewayConfig:
     daily_cap_usd: Decimal
     timeout_seconds: float
     max_output_tokens: int
+    site_budget: bool = False
 
     @classmethod
     def from_settings(cls, settings: Settings) -> GatewayConfig:
@@ -123,6 +124,7 @@ class GatewayConfig:
             daily_cap_usd=settings.model_daily_cap_usd,
             timeout_seconds=settings.model_timeout_seconds,
             max_output_tokens=settings.model_max_output_tokens,
+            site_budget=settings.env == "beta",
         )
 
 
@@ -200,7 +202,8 @@ class Gateway:
         if config.mode in ("live", "record"):
             if not config.has_key:
                 return NO_KEY
-            if self._spent(org_id) >= config.daily_cap_usd:
+            cap = SITE_DAILY_CAP_USD if config.site_budget else config.daily_cap_usd
+            if self._spent(org_id) >= cap:
                 return BUDGET
         return None
 
@@ -231,6 +234,8 @@ class Gateway:
             schema=request.schema,
             max_output_tokens=self.config.max_output_tokens,
             timeout_seconds=self.config.timeout_seconds,
+            # A schema fallback needs its own paid reservation in beta.
+            retry_in_transport=not self.config.site_budget,
         )
 
     def _recordings(self, request: ModelRequest) -> Recordings:
@@ -258,6 +263,14 @@ class Gateway:
     def estimate(self, outbound: TransportRequest) -> Decimal:
         """The most a call should cost: its estimated prompt and a full-length answer."""
         assert self.price is not None
+        if self.config.site_budget:
+            schema = json.dumps(outbound.schema, ensure_ascii=False, separators=(",", ":"))
+            prompt_tokens = sum(
+                len(part.encode("utf-8")) for part in (outbound.system, outbound.user, schema)
+            )
+            return self.price.cost(prompt_tokens, outbound.max_output_tokens).quantize(
+                SITE_COST_UNIT, rounding=ROUND_CEILING
+            )
         chars = len(outbound.system) + len(outbound.user) + len(str(outbound.schema))
         prompt_tokens = -(-chars // CHARS_PER_TOKEN)
         return self.price.cost(prompt_tokens, outbound.max_output_tokens)
@@ -267,7 +280,12 @@ class Gateway:
         assert self.price is not None
         estimate = self.estimate(outbound)
         for _ in range(ATTEMPTS):
-            self._reserve(request.org_id, estimate)
+            if self.config.site_budget:
+                reserved_day = self.clock.now().astimezone(UTC).date()
+                self._reserve_site(reserved_day, estimate)
+            else:
+                reserved_day = None
+                self._reserve(request.org_id, estimate)
             started = time.monotonic()
             try:
                 answer: TransportReply = self.transport.complete(outbound)
@@ -286,7 +304,10 @@ class Gateway:
                 cost_usd=cost,
                 latency_ms=_elapsed_ms(started),
             )
-            self._settle(request.org_id, cost - estimate)
+            if reserved_day is None:
+                self._settle(request.org_id, cost - estimate)
+            else:
+                self._settle_site(reserved_day, cost - estimate)
             self._log(request, reply, ok=True)
             if self.config.mode == "record":
                 self._recordings(request).save(
@@ -319,6 +340,9 @@ class Gateway:
 
     def _spent(self, org_id: uuid.UUID) -> Decimal:
         with self.sessions() as session:
+            if self.config.site_budget:
+                row = session.get(SiteBudgetLedger, self.clock.now().astimezone(UTC).date())
+                return row.spent_usd if row is not None else Decimal(0)
             spent = session.scalar(
                 select(BudgetLedger.spent_usd).where(
                     BudgetLedger.org_id == org_id, BudgetLedger.day == self.clock.now().date()
@@ -339,6 +363,23 @@ class Gateway:
         with self.sessions.begin() as session:
             row = self._ledger(session, org_id)
             row.spent_usd += difference
+
+    def _reserve_site(self, day: date, estimate: Decimal) -> None:
+        with self.sessions.begin() as session:
+            session.execute(
+                insert(SiteBudgetLedger)
+                .values(day=day)
+                .on_conflict_do_nothing(index_elements=["day"])
+            )
+            row = session.get_one(SiteBudgetLedger, day, with_for_update=True)
+            if row.spent_usd + estimate > SITE_DAILY_CAP_USD:
+                raise ModelUnavailableError(BUDGET)
+            row.spent_usd += estimate
+
+    def _settle_site(self, day: date, difference: Decimal) -> None:
+        with self.sessions.begin() as session:
+            row = session.get_one(SiteBudgetLedger, day, with_for_update=True)
+            row.spent_usd += difference.quantize(SITE_COST_UNIT, rounding=ROUND_CEILING)
 
     def _log(self, request: ModelRequest, reply: ModelReply, ok: bool) -> None:
         try:

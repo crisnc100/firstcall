@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session, aliased, sessionmaker
 
 from firstcall.core.model_read import combine
 from firstcall.core.read import UnparseableError, read
-from firstcall.db import Identity, Lead, Message, ModelCall, Source
+from firstcall.db import Identity, Lead, Message, ModelCall, Source, is_quiet_org, quiet_orgs
 from firstcall.errors import log_failure
 from firstcall.locks import lock_all
 from firstcall.model.gateway import DOWN, NotSyntheticError, ReplayMissError
@@ -88,6 +88,7 @@ def _due(session: Session, limit: int) -> list[uuid.UUID]:
             .where(
                 Message.needs_reread.is_(True),
                 Message.status == "lead_created",
+                Message.org_id.not_in(quiet_orgs()),
                 calls < MAX_CALLS_PER_MESSAGE,
                 Message.reread_errors < MAX_REREAD_ERRORS,
                 or_(Message.model_unavailable.is_(None), Message.model_unavailable != SET_ASIDE),
@@ -148,6 +149,8 @@ def _reread_one(session: Session, message_id: uuid.UUID, reader: ModelReader) ->
     try:
         rules = read(message.raw, source_rules(source), view.reference)
     except UnparseableError:
+        return "skipped"
+    if is_quiet_org(session, message.org_id):
         return "skipped"
     outcome = reader.read(message, source.kind, rules, view.reference.items, view.team_labels)
     if outcome.answer is None:

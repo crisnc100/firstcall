@@ -23,17 +23,19 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     Numeric,
+    Select,
     String,
     Text,
     UniqueConstraint,
     create_engine,
     func,
+    select,
     text,
 )
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
-NOT_DOMAIN_TABLES = frozenset({"orgs", "heartbeats"})
+NOT_DOMAIN_TABLES = frozenset({"orgs", "heartbeats", "site_budget_ledger"})
 
 WORKING_STATUSES = ("received", "processing")
 TERMINAL_STATUSES = (
@@ -76,6 +78,14 @@ class Org(Base):
 
     demo_timing: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     demo_replay: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+def quiet_orgs() -> Select[uuid.UUID]:
+    return select(Org.id).where(Org.demo_timing | Org.demo_replay)
+
+
+def is_quiet_org(session: Session, org_id: uuid.UUID) -> bool:
+    return session.scalar(quiet_orgs().where(Org.id == org_id)) is not None
 
 
 class Team(Base):
@@ -314,6 +324,13 @@ class BudgetLedger(Base):
     day: Mapped[date] = mapped_column(Date)
     spent_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
     calls: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class SiteBudgetLedger(Base):
+    __tablename__ = "site_budget_ledger"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    spent_usd: Mapped[Decimal] = mapped_column(Numeric(18, 9), server_default=text("0"))
 
 
 class User(Base):

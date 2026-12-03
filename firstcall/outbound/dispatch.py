@@ -19,7 +19,16 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from firstcall.board import accounts, leads
 from firstcall.core.clock import Clock
-from firstcall.db import Alert, Lead, PushSend, PushSubscription, Team, User
+from firstcall.db import (
+    Alert,
+    Lead,
+    PushSend,
+    PushSubscription,
+    Team,
+    User,
+    is_quiet_org,
+    quiet_orgs,
+)
 from firstcall.outbound import allowlist
 from firstcall.outbound.mail import InboxMailer, Line, Mailer, SmtpMailer, label, render
 from firstcall.outbound.push import NO_RESPONSE, PushSender, WebPushSender
@@ -72,7 +81,7 @@ class Outbound:
                 sends = list(
                     session.scalars(
                         select(PushSend)
-                        .where(PushSend.state == "pending")
+                        .where(PushSend.state == "pending", PushSend.org_id.not_in(quiet_orgs()))
                         .order_by(PushSend.id)
                         .limit(BATCH)
                         .with_for_update(skip_locked=True)
@@ -101,6 +110,8 @@ class Outbound:
     def _push(self, session: Session, send: PushSend) -> None:
         assert self.pusher is not None
         alert = session.get_one(Alert, send.alert_id)
+        if is_quiet_org(session, alert.org_id):
+            return
         subscription = (
             session.get(PushSubscription, send.subscription_id) if send.subscription_id else None
         )
@@ -153,7 +164,7 @@ class Outbound:
             with self.sessions() as session:
                 groups = session.execute(
                     select(Alert.user_id, Alert.team_id)
-                    .where(Alert.email_state == "pending", _due(now))
+                    .where(_pending_email(now))
                     .group_by(Alert.user_id, Alert.team_id)
                     .having(func.min(Alert.created_at) <= cutoff)
                 ).all()
@@ -177,10 +188,9 @@ class Outbound:
                     session.scalars(
                         select(Alert)
                         .where(
-                            Alert.email_state == "pending",
+                            _pending_email(now),
                             Alert.user_id == user_id,
                             _same_team(team_id),
-                            _due(now),
                         )
                         .with_for_update(skip_locked=True)
                     )
@@ -201,10 +211,9 @@ class Outbound:
             session.scalars(
                 select(Alert)
                 .where(
-                    Alert.email_state == "pending",
+                    _pending_email(self.clock.now()),
                     Alert.user_id == user_id,
                     _same_team(team_id),
-                    _due(self.clock.now()),
                 )
                 .order_by(Alert.created_at, Alert.id)
                 .with_for_update(skip_locked=True)
@@ -243,8 +252,12 @@ def _same_team(team_id: uuid.UUID | None) -> Any:
     return Alert.team_id.is_(None) if team_id is None else Alert.team_id == team_id
 
 
-def _due(now: datetime) -> Any:
-    return or_(Alert.email_retry_at.is_(None), Alert.email_retry_at <= now)
+def _pending_email(now: datetime) -> Any:
+    return (
+        (Alert.email_state == "pending")
+        & or_(Alert.email_retry_at.is_(None), Alert.email_retry_at <= now)
+        & Alert.org_id.not_in(quiet_orgs())
+    )
 
 
 def _still_sees(session: Session, user_id: uuid.UUID, lead: Lead) -> bool:
