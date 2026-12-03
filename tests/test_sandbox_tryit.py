@@ -86,12 +86,20 @@ def test_samples_are_recorded_site_form_messages_that_replay_without_a_call(
         assert [(call.mode, call.ok) for call in calls] == [("replay", True)] * len(SAMPLES)
         assert db.get_one(SandboxSession, org).paid_reads == 0
         assert db.scalar(select(SiteBudgetLedger.day)) is None
+    # The first sends land where the default persona, North's salesperson, can open them.
+    seen = {row["fields"]["name"]: row["hidden"] for row in trail(beta)}
+    assert cast["viewer"]["name"] == "North Salesperson"
+    first_three = [json.loads(sample["body"])["name"] for sample in SAMPLES[:3]]
+    assert first_three == ["Connie Kent", "Amanda Gordon", "Collin Golden"]
+    assert all(seen[name] is False for name in first_three)
     switch(beta, cast, "Admin")
     rows = trail(beta)
     assert {(row["read_by"], row["hidden"]) for row in rows} == {("recording", False)}
     placed = {row["fields"]["name"]: row["team"] and row["team"]["name"] for row in rows}
     assert placed == {
         "Connie Kent": "North",
+        "Amanda Gordon": "North",
+        "Collin Golden": "North",
         "Sandra Owens": "South",
         "Mary Zimmerman": None,
         "Hayley Silva": "East",
@@ -109,7 +117,7 @@ def test_samples_are_recorded_site_form_messages_that_replay_without_a_call(
     }
 
 
-def test_typed_text_is_read_live_and_by_rules_once_the_site_cap_is_reached(
+def test_at_the_site_cap_typed_text_falls_to_rules_and_samples_still_replay(
     app: FastAPI, sessions: sessionmaker[Session], clock: FakeClock
 ) -> None:
     beta = client(app)
@@ -129,13 +137,20 @@ def test_typed_text_is_read_live_and_by_rules_once_the_site_cap_is_reached(
     sample = send_sample(beta, SAMPLES[0]["body"])
     drain(sessions, clock, reader)
     assert len(transport.requests) == 1
+    with sessions() as db:
+        assert db.get_one(SiteBudgetLedger, clock.now().date()).spent_usd == SITE_DAILY_CAP_USD
+        assert db.get_one(SandboxSession, org).paid_reads == 1
     rows = {row["id"]: row for row in trail(beta)}
     assert rows[str(typed)]["read_by"] == "model"
     assert rows[str(typed)]["model_unavailable"] is None
-    # The cap is checked before the recordings, so a sample is read by the rules too.
-    for key in (str(capped), sample.json()["message_id"]):
-        assert (rows[key]["read_by"], rows[key]["model_unavailable"]) == ("rules", "budget")
-        assert rows[key]["status"] == "lead_created"
+    assert (rows[str(capped)]["read_by"], rows[str(capped)]["model_unavailable"]) == (
+        "rules",
+        "budget",
+    )
+    assert rows[str(capped)]["status"] == "lead_created"
+    # A recorded answer spends nothing, so a sample still replays at the cap.
+    replayed = rows[sample.json()["message_id"]]
+    assert (replayed["read_by"], replayed["model_unavailable"]) == ("recording", None)
 
 
 def test_local_live_mode_never_reads_recordings(
@@ -190,7 +205,8 @@ def test_trail_and_crm_preview_stay_inside_the_demo_and_follow_the_board(
     a, b = client(app), client(app)
     cast_a, cast_b = start(a), start(b)
     north = send_form(a, "Buyer Alpha")
-    south = send_sample(a, SAMPLES[1]["body"]).json()["message_id"]
+    palmetto = next(sample for sample in SAMPLES if sample["id"] == "s11-0002")
+    south = send_sample(a, palmetto["body"]).json()["message_id"]
     other = send_form(b, "Buyer Beta")
     trap = a.post("/api/sandbox/intake", headers=WRITE, json={"name": "Bot", "website": "x"})
     spam = trap.json()["message_id"]

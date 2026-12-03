@@ -234,7 +234,8 @@ not work in beta.
 two ways, with no CRM to connect:
 
 - **Send a sample lead** sends one of a few buyer messages from the seed-11 eval set
-  (`web/src/samples.json`), byte for byte. The sandbox copies `config/demo.yaml` exactly, so
+  (`web/src/samples.json`), byte for byte. The first ones go to North, so the persona a demo
+  starts as can open them. The sandbox copies `config/demo.yaml` exactly, so
   the model's recorded answer to that message is found and replayed: no model call, no cost,
   and no paid read counted. In beta, live mode looks for a recorded answer before it calls
   the model.
@@ -243,7 +244,7 @@ two ways, with no CRM to connect:
   listing's team; no listing sends it to Unassigned. The live model reads what was typed,
   within the shared $1 a day cap, and the form says so in one line. Once the cap is reached,
   the rules read it alone, and only then the panel shows "Model limit reached. Try again
-  tomorrow." The cap is checked before the recordings, so samples are read by rules then too.
+  tomorrow." A recorded answer spends nothing, so samples still replay after the cap.
 
 **What happened to your messages** (`GET /api/sandbox/messages`) lists the demo's latest 20
 messages: received, read by the model live, by a recorded answer or by the rules alone, the

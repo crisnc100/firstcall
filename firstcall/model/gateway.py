@@ -11,7 +11,8 @@ Modes:
   its recording. Input that is not from the synthetic generator raises NotSyntheticError
   before any call.
 - live: real calls under the budget guard. In beta, a request already recorded is answered
-  from its recording first, so the demo's sample messages cost nothing and reserve nothing.
+  from its recording first, so the demo's sample messages cost nothing, reserve nothing and
+  still replay once the site cap is reached.
 - offline: no calls; every message takes the rules path.
 
 Each reservation and settlement locks the ledger row. Failed or interrupted attempts
@@ -210,10 +211,17 @@ class Gateway:
         return None
 
     def call(self, request: ModelRequest) -> ModelReply:
-        reason = self.unavailable(request.org_id)
-        if reason is not None:
-            raise ModelUnavailableError(reason)
         outbound = self.outbound(request)
+        # A recorded answer spends nothing, so the cap does not stop it; the kill switch and
+        # a missing key still do.
+        recorded = (
+            self.config.mode == "live"
+            and self.recordings is not None
+            and self._recordings(request).find(outbound) is not None
+        )
+        reason = self.unavailable(request.org_id)
+        if reason is not None and not (recorded and reason == BUDGET):
+            raise ModelUnavailableError(reason)
         if self.config.mode == "replay":
             return self._replay(request, outbound)
         if self.config.mode == "record":
@@ -224,7 +232,7 @@ class Gateway:
             if self._recordings(request).find(outbound) is not None:
                 # Already recorded: answered from the recording, so a rerun spends nothing.
                 return self._replay(request, outbound)
-        elif self.recordings is not None and self._recordings(request).find(outbound) is not None:
+        elif recorded:
             # Logged as a replay so the demo can tell a recorded answer from a paid one.
             return self._replay(request, outbound, mode="replay")
         return self._live(request, outbound)
