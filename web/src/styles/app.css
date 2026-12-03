@@ -1553,3 +1553,104 @@ tr.inactive th {
     clip-path: inset(50%);
   }
 }
+
+/* The private demo's Try it panel: on steel beside the board on a wide screen, under the
+   page on a narrower one. Its form is a posted card and its message trail a paper strip. */
+.with-aside > main {
+  padding-bottom: var(--s6);
+}
+.tryit {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px 120px;
+}
+.tryit h2 {
+  margin-top: 0;
+}
+.tryit h3 {
+  margin: var(--s5) 0 var(--s3);
+  font-family: var(--face-label);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tryit .contact h3 {
+  margin: 0;
+}
+.tryit .write-own {
+  margin: var(--s5) 0 0;
+}
+.tryit .contact p {
+  margin: 0;
+}
+.tryit .contact .field {
+  margin-bottom: 0;
+}
+.tryit .contact textarea {
+  padding-block: var(--s2);
+}
+.tryit .contact .btn {
+  align-self: flex-start;
+}
+.tryit .danger-text:empty {
+  display: none;
+}
+.trail li {
+  display: block;
+}
+.trail .who {
+  margin: 0 0 var(--s1);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.trail .steps {
+  margin: 0;
+  padding-left: var(--s5);
+}
+.trail .steps li {
+  padding: 2px 0;
+  min-height: 0;
+  border: 0;
+}
+.trail .print {
+  font-family: var(--face-print);
+  font-size: 0.8125rem;
+  font-stretch: 87.5%;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1100px) {
+  [data-beta] .topbar .in {
+    max-width: 1520px;
+  }
+  [data-beta] .demo-timing {
+    margin-inline: max(24px, calc((100% - 1472px) / 2));
+  }
+  .with-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: var(--s6);
+    align-items: start;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding-right: 24px;
+  }
+  .with-aside > main {
+    width: 100%;
+    margin: 0;
+    padding-bottom: 120px;
+  }
+  .tryit {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    margin: var(--s6) 0 0;
+    padding: 0 0 var(--s4);
+  }
+}
+@media (max-width: 767px) {
+  .tryit {
+    padding: 0 16px 160px;
+  }
+}

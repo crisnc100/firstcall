@@ -86,6 +86,8 @@ SANDBOX = (
         ("DELETE", "/api/sandbox"),
         ("POST", "/api/sandbox/persona"),
         ("POST", "/api/sandbox/intake"),
+        ("GET", "/api/sandbox/messages"),
+        ("GET", "/api/sandbox/leads/{lead_id}/crm"),
         ("PUT", "/api/leads/{lead_id}/profile"),
         ("DELETE", "/api/leads/{lead_id}"),
         ("POST", "/api/tray/{message_id}/rescue"),

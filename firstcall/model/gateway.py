@@ -10,7 +10,9 @@ Modes:
 - record: real calls whose answers are saved; a request already recorded is answered from
   its recording. Input that is not from the synthetic generator raises NotSyntheticError
   before any call.
-- live: real calls under the budget guard.
+- live: real calls under the budget guard. In beta, a request already recorded is answered
+  from its recording first, so the demo's sample messages cost nothing, reserve nothing and
+  still replay once the site cap is reached.
 - offline: no calls; every message takes the rules path.
 
 Each reservation and settlement locks the ledger row. Failed or interrupted attempts
@@ -180,7 +182,7 @@ class Gateway:
             transport = _Unused()
         recordings = (
             Recordings(Path(settings.model_recordings))
-            if config.mode in ("replay", "record")
+            if config.mode in ("replay", "record") or (config.mode == "live" and config.site_budget)
             else None
         )
         synthetic = SyntheticIndex.from_gold() if config.mode == "record" else None
@@ -209,10 +211,17 @@ class Gateway:
         return None
 
     def call(self, request: ModelRequest) -> ModelReply:
-        reason = self.unavailable(request.org_id)
-        if reason is not None:
-            raise ModelUnavailableError(reason)
         outbound = self.outbound(request)
+        # A recorded answer spends nothing, so the cap does not stop it; the kill switch and
+        # a missing key still do.
+        recorded = (
+            self.config.mode == "live"
+            and self.recordings is not None
+            and self._recordings(request).find(outbound) is not None
+        )
+        reason = self.unavailable(request.org_id)
+        if reason is not None and not (recorded and reason == BUDGET):
+            raise ModelUnavailableError(reason)
         if self.config.mode == "replay":
             return self._replay(request, outbound)
         if self.config.mode == "record":
@@ -223,6 +232,9 @@ class Gateway:
             if self._recordings(request).find(outbound) is not None:
                 # Already recorded: answered from the recording, so a rerun spends nothing.
                 return self._replay(request, outbound)
+        elif recorded:
+            # Logged as a replay so the demo can tell a recorded answer from a paid one.
+            return self._replay(request, outbound, mode="replay")
         return self._live(request, outbound)
 
     def outbound(self, request: ModelRequest) -> TransportRequest:
@@ -244,7 +256,9 @@ class Gateway:
         assert self.recordings is not None
         return self.recordings.for_task(request.task)
 
-    def _replay(self, request: ModelRequest, outbound: TransportRequest) -> ModelReply:
+    def _replay(
+        self, request: ModelRequest, outbound: TransportRequest, mode: str | None = None
+    ) -> ModelReply:
         found = self._recordings(request).find(outbound)
         if found is None:
             raise ReplayMissError(
@@ -258,7 +272,7 @@ class Gateway:
             cost_usd=found.cost,
             latency_ms=found.latency_ms,
         )
-        self._log(request, reply, ok=True)
+        self._log(request, reply, ok=True, mode=mode)
         return reply
 
     def estimate(self, outbound: TransportRequest) -> Decimal:
@@ -384,17 +398,24 @@ class Gateway:
             row = session.get_one(SiteBudgetLedger, day, with_for_update=True)
             row.spent_usd += difference.quantize(SITE_COST_UNIT, rounding=ROUND_CEILING)
 
-    def _log(self, request: ModelRequest, reply: ModelReply, ok: bool) -> None:
+    def _log(
+        self, request: ModelRequest, reply: ModelReply, ok: bool, mode: str | None = None
+    ) -> None:
         try:
-            self._insert_call(request, reply, ok, request.note_id)
+            self._insert_call(request, reply, ok, request.note_id, mode)
         except IntegrityError:
             if request.note_id is None:
                 raise
             # The note was deleted while the model read it; the call and its cost stay.
-            self._insert_call(request, reply, ok, None)
+            self._insert_call(request, reply, ok, None, mode)
 
     def _insert_call(
-        self, request: ModelRequest, reply: ModelReply, ok: bool, note_id: uuid.UUID | None
+        self,
+        request: ModelRequest,
+        reply: ModelReply,
+        ok: bool,
+        note_id: uuid.UUID | None,
+        mode: str | None,
     ) -> None:
         with self.sessions.begin() as session:
             session.add(
@@ -403,7 +424,7 @@ class Gateway:
                     message_id=request.message_id,
                     note_id=note_id,
                     model=reply.model,
-                    mode=self.config.mode,
+                    mode=mode or self.config.mode,
                     prompt_tokens=reply.prompt_tokens,
                     completion_tokens=reply.completion_tokens,
                     cost_usd=reply.cost_usd,

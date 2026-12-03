@@ -1,6 +1,6 @@
 // One lead: read-only, plus exactly the actions the API lists for this viewer.
 
-import { api, ApiError, MODEL_LIMIT, session, type LeadDetail, type MessageRow, type Team } from "../api";
+import { api, ApiError, beta, MODEL_LIMIT, session, type LeadDetail, type MessageRow, type Team } from "../api";
 import { announce, h, link } from "../dom";
 import { fullTime, shortTime } from "../format";
 import { icon } from "../icons";
@@ -11,6 +11,7 @@ import { navigate, type Cleanup } from "../router";
 import { setTitle } from "../shell";
 import { toast } from "../toast";
 import { allTeams } from "./lists";
+import { crmSection } from "./tryit";
 import { ACTION_WORD, workControls, workSections } from "./work";
 
 const BACK: Record<string, [string, (team: string) => string]> = {
@@ -322,7 +323,18 @@ async function draw(
   );
 
   const work = workSections(lead, reload);
-  const column = h("div", {}, ...header, ...notices, facts, ...work, ...messages, h("h2", { text: "History" }), history);
+  const column = h(
+    "div",
+    {},
+    ...header,
+    ...notices,
+    facts,
+    ...work,
+    ...messages,
+    h("h2", { text: "History" }),
+    history,
+    ...(beta ? crmSection(lead.id) : []),
+  );
   const actions = actionColumn(lead, teams, members, reload, from);
   main.replaceChildren(h("div", { class: actions ? "detail" : "" }, column, actions));
   return true;

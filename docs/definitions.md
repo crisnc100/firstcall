@@ -262,7 +262,7 @@ append-only history, so a reopen never erases one.
   [the board doc](board.md#the-public-demo-beta).
 - **Demo limits:** 10 new demos per client address per hour, 300 live demos on the site, 200
   messages per demo, and 30 paid model reads per demo. The 30-read count is checked together
-  with the site's daily cap, and a refused read is treated like any budget refusal: the lead's notes show
+  with the site's daily cap; an answer replayed from a recording is not a paid read. A refused read is treated like any budget refusal: the lead's notes show
   "Model limit reached. Try again tomorrow." Each limit shows only when it is hit.
 - **Ended demo:** a demo whose visitor pressed **Delete now**, or whose 24 hours passed. It
   can no longer be reached.
@@ -327,7 +327,9 @@ append-only history, so a reopen never erases one.
   prompt, the user message and the answer schema. A miss raises an error, so evals and tests
   fail loudly.
 - **record:** live calls whose answers are saved. Refuses any input that is not from the synthetic generator.
-- **live:** real calls, under the budget guard.
+- **live:** real calls, under the budget guard. In beta, a request that already has a recorded
+  answer is answered from it first, costs nothing, is logged as `replay` and still works after the
+  site's daily cap. Outside beta, live mode never reads recordings.
 
 Every model answer in a committed report comes from a live call to Claude Haiku 5.5 on the
 Anthropic API, saved in `evals/recordings/`. No report holds a simulated answer; only tests

@@ -1,0 +1,25 @@
+{"rows":[
+{"behavior":"Try it panel: sample button, contact form with listing menu, message strip, CRM panel","files":["web/src/pages/tryit.ts","web/src/samples.json","web/src/main.ts","web/src/shell.ts","web/src/pages/detail.ts","web/src/api.ts","web/src/styles/app.css"],"docs":[
+{"path":"docs/board.md","claims":[
+{"claim":"Panel sits beside the board, under it on a phone","at":"web/src/shell.ts:181"},
+{"claim":"Sample button sends a seed-11 message byte for byte from samples.json; first three go to North","at":"web/src/pages/tryit.ts:215"},
+{"claim":"Contact form has name, email, phone, message and a listing menu from the demo's listings; says a live model reads it within the shared $1 a day limit","at":"web/src/pages/tryit.ts:145"},
+{"claim":"Model limit message shows only when the rules alone read it under the cap","at":"web/src/pages/tryit.ts:40"},
+{"claim":"A repeat send shows as a duplicate","at":"web/src/pages/tryit.ts:97"},
+{"claim":"CRM panel on a lead's page","at":"web/src/pages/detail.ts:336"}]},
+{"path":"README.md","claims":[
+{"claim":"Try it panel lets a visitor send a sample or contact-form message, see what happened, preview the CRM record; nothing sent","at":"web/src/pages/tryit.ts:228"}]}]},
+{"behavior":"Recorded answers are used first in beta live mode, before the cap","files":["firstcall/model/gateway.py"],"docs":[
+{"path":"docs/definitions.md","claims":[
+{"claim":"In beta live mode answers a recorded request from the recording, logged as replay, free, works past the cap; outside beta live never reads recordings","at":"firstcall/model/gateway.py:185"},
+{"claim":"Replayed answer is not a paid read (reserve_paid_read runs only on the live reservation path)","at":"firstcall/model/gateway.py:390"}]},
+{"path":"docs/board.md","claims":[
+{"claim":"Recorded answer replays with no model call, no cost, no paid read; samples replay after the cap","at":"firstcall/model/gateway.py:223"}]},
+{"path":"README.md","claims":[
+{"claim":"A recorded message is still answered past the site cap","at":"firstcall/model/gateway.py:223"}]}]},
+{"behavior":"New sandbox routes: messages trail and CRM preview","files":["firstcall/sandbox/routes.py","firstcall/sandbox/crm.py","firstcall/sandbox/access.py"],"docs":[
+{"path":"docs/board.md","claims":[
+{"claim":"GET /api/sandbox/messages lists the latest 20 messages with who read each, fields, destination; details hidden unless the board lets the person see the lead or tray","at":"firstcall/sandbox/routes.py:183"},
+{"claim":"GET /api/sandbox/leads/{lead_id}/crm builds contact, stage, listing, team, owner, activities from events; same visibility as the lead page; nothing sent","at":"firstcall/sandbox/crm.py:28"},
+{"claim":"Both routes are cookie-only sandbox routes","at":"firstcall/sandbox/access.py:89"}]}]}
+]}
