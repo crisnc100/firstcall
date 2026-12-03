@@ -5,7 +5,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -29,6 +29,10 @@ class CreationRefusedError(Exception):
         self.detail = detail
 
 
+def expires_at(row: SandboxSession) -> datetime:
+    return row.created_at.astimezone(UTC) + LIFETIME
+
+
 def live_at(now: datetime):
     return (SandboxSession.ended_at.is_(None), SandboxSession.created_at > now - LIFETIME)
 
@@ -42,7 +46,7 @@ def find_live(
     row = db.scalar(query.with_for_update() if lock else query)
     if row is None or row.ended_at is not None:
         return None
-    expires = row.created_at + LIFETIME
+    expires = expires_at(row)
     if now >= expires:
         db.execute(
             update(SandboxSession)

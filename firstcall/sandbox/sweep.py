@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, literal_column, select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -80,7 +80,7 @@ def sweep(sessions: sessionmaker[Any], now: datetime) -> int:
         db.execute(
             update(SandboxSession)
             .where(SandboxSession.ended_at.is_(None), SandboxSession.created_at <= now - LIFETIME)
-            .values(ended_at=SandboxSession.created_at + LIFETIME)
+            .values(ended_at=SandboxSession.created_at + literal_column("interval '24 hours'"))
         )
         ended = list(
             db.scalars(

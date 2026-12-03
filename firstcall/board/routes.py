@@ -141,7 +141,7 @@ class Password(BaseModel):
 class Caller:
     user: User
     viewer: Viewer
-    session_row: UserSession
+    session_row: UserSession | None
 
 
 def _not_found() -> NoReturn:
@@ -176,6 +176,17 @@ def board_router(
     @contextmanager
     def caller(request: Request, writes: bool) -> Iterator[tuple[Session, Caller]]:
         with sessions.begin() as db:
+            if settings.env == "beta":
+                scope = request.state.sandbox
+                user = db.scalar(
+                    select(User).where(
+                        User.id == scope.user_id, User.org_id == scope.org_id, User.active
+                    )
+                )
+                if user is None:
+                    _not_found()
+                yield db, Caller(user, accounts.viewer(db, user), None)
+                return
             found = accounts.find_session(db, request.cookies.get(SESSION_COOKIE), clock)
             if found is None:
                 raise HTTPException(401, "sign in first")
@@ -358,10 +369,13 @@ def board_router(
             "id": str(message.id),
             "received_at": message.received_at.isoformat(),
             "source_time": message.source_time.isoformat() if message.source_time else None,
-            "source": source.slug,
+            "source": source.slug.removeprefix(f"{source.org_id}-")
+            if settings.env == "beta"
+            else source.slug,
             "status": message.status,
             "reason": message.reason,
             "category": message.category,
+            **({"model_unavailable": message.model_unavailable} if settings.env == "beta" else {}),
             "name": extracted.get("name"),
             "phone": extracted.get("phone"),
             "email": extracted.get("email"),
@@ -370,10 +384,22 @@ def board_router(
         }
 
     def lead_action(
-        request: Request, act: Callable[[Session, Caller], leads.Done]
+        request: Request,
+        act: Callable[[Session, Caller], leads.Done],
+        *,
+        target: tuple[type[User] | type[Team], uuid.UUID] | None = None,
     ) -> dict[str, Any]:
         try:
             with caller(request, writes=True) as (db, who):
+                if settings.env == "beta" and target is not None:
+                    model, key = target
+                    if (
+                        db.scalar(
+                            select(model.id).where(model.id == key, model.org_id == who.user.org_id)
+                        )
+                        is None
+                    ):
+                        _not_found()
                 done = act(db, who)
                 lead = db.get_one(Lead, done.lead_id)
                 return {"event": done.event, "lead": lead_json(db, lead, who.viewer)}
@@ -418,7 +444,9 @@ def board_router(
     @router.get("/session")
     def who_am_i(request: Request) -> dict[str, Any]:
         with caller(request, writes=False) as (db, who):
-            return session_json(db, who.user, who.viewer, who.session_row.csrf_token)
+            return session_json(
+                db, who.user, who.viewer, who.session_row.csrf_token if who.session_row else ""
+            )
 
     @router.delete("/session", status_code=204)
     def sign_out(request: Request, response: Response) -> None:
@@ -555,6 +583,7 @@ def board_router(
         return lead_action(
             request,
             lambda db, who: leads.reassign(db, who.viewer, lead_id, body.user_id, clock),
+            target=(User, body.user_id),
         )
 
     @router.post("/leads/{lead_id}/move")
@@ -562,12 +591,15 @@ def board_router(
         return lead_action(
             request,
             lambda db, who: leads.move_team(db, who.viewer, lead_id, body.team_id, clock),
+            target=(Team, body.team_id),
         )
 
     @router.post("/leads/{lead_id}/place")
     def place(request: Request, lead_id: uuid.UUID, body: ToTeam) -> dict[str, Any]:
         return lead_action(
-            request, lambda db, who: leads.place(db, who.viewer, lead_id, body.team_id, clock)
+            request,
+            lambda db, who: leads.place(db, who.viewer, lead_id, body.team_id, clock),
+            target=(Team, body.team_id),
         )
 
     @router.post("/leads/{lead_id}/notes", status_code=201)
@@ -933,7 +965,7 @@ def board_router(
         try:
             with caller(request, writes=True) as (db, who):
                 user = admin_user(db, who, user_id)
-                own = who.session_row.id if user.id == who.user.id else None
+                own = who.session_row.id if who.session_row and user.id == who.user.id else None
                 accounts.set_password(db, user, body.password, keep=own)
         except accounts.AccountError as error:
             raise account_error(error) from error
