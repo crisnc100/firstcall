@@ -29,7 +29,10 @@ def ip_key(address: str) -> str:
 
 
 class RateLimiter:
-    def __init__(self, per_minute: int, now: Callable[[], float]) -> None:
+    def __init__(
+        self, per_minute: int, now: Callable[[], float], *, window: float = WINDOW_SECONDS
+    ) -> None:
+        self.window = window
         self.per_minute = per_minute
         self.now = now
         self.hits: dict[str, deque[float]] = {}
@@ -37,13 +40,13 @@ class RateLimiter:
 
     def _sweep(self, current: float) -> None:
         """Forget every key with no hit in the window, so idle keys cost no memory."""
-        for key in [k for k, hits in self.hits.items() if current - hits[-1] >= WINDOW_SECONDS]:
+        for key in [k for k, hits in self.hits.items() if current - hits[-1] >= self.window]:
             del self.hits[key]
         self.last_sweep = current
 
     def allow(self, key: str) -> bool:
         current = self.now()
-        if current - self.last_sweep >= WINDOW_SECONDS or len(self.hits) >= MAX_KEYS:
+        if current - self.last_sweep >= self.window or len(self.hits) >= MAX_KEYS:
             self._sweep(current)
         key = key[:MAX_KEY_CHARS]
         while key not in self.hits and len(self.hits) >= MAX_KEYS:
@@ -51,7 +54,7 @@ class RateLimiter:
             # seen longest ago. A key already in the table keeps its history.
             del self.hits[next(iter(self.hits))]
         hits = self.hits.setdefault(key, deque())
-        while hits and current - hits[0] >= WINDOW_SECONDS:
+        while hits and current - hits[0] >= self.window:
             hits.popleft()
         if len(hits) >= self.per_minute:
             return False

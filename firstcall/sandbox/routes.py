@@ -1,0 +1,184 @@
+"""Cookie-based sandbox creation, cast selection, intake and deletion."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Callable
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
+
+from firstcall.board.accounts import viewer
+from firstcall.core.clock import Clock
+from firstcall.corpus.world import load_world
+from firstcall.db import SandboxSession, Source, User
+from firstcall.intake.limits import BodyTooLargeError, RateLimiter, read_limited
+from firstcall.intake.store import Accepted, MessageLimitError, accept_message
+from firstcall.sandbox.sessions import (
+    COOKIE,
+    LIFETIME,
+    CreationRefusedError,
+    create,
+    expires_at,
+    find_live,
+)
+
+MAX_BYTES = 8 * 1024
+MAX_MESSAGES = 200
+SITE_FORM = "site-form"
+JSON_TYPE = "application/json"
+
+
+class Persona(BaseModel):
+    user_id: uuid.UUID
+
+
+def _status(db: Session, row: SandboxSession) -> dict[str, Any]:
+    people = [
+        {
+            "id": str(user.id),
+            "name": user.name,
+            "email": user.email,
+            "active": user.active,
+            "roles": user.roles,
+            "teams": dict(viewer(db, user).teams),
+        }
+        for user in db.scalars(select(User).where(User.org_id == row.org_id).order_by(User.name))
+    ]
+    return {
+        "cast": people,
+        "viewer": next(person for person in people if person["id"] == str(row.user_id)),
+        "expires_at": expires_at(row).isoformat(),
+    }
+
+
+def sandbox_router(
+    sessions: sessionmaker[Any],
+    clock: Clock,
+    monotonic: Callable[[], float],
+    client_ip: Callable[[Request], str],
+    per_ip: RateLimiter,
+    per_source: RateLimiter,
+) -> APIRouter:
+    router = APIRouter(prefix="/api/sandbox")
+    world = load_world()
+    creation = RateLimiter(10, monotonic, window=3600)
+
+    @router.post("")
+    def start(request: Request, response: Response) -> dict[str, Any]:
+        address = client_ip(request)
+        token = None
+        try:
+            with sessions.begin() as db:
+                now = clock.now()
+                row = find_live(db, request.cookies.get(COOKIE), clock)
+                if row is None:
+                    row, token = create(db, world, now, lambda: creation.allow(address))
+                result = _status(db, row)
+        except CreationRefusedError as denied:
+            raise HTTPException(denied.status, denied.detail) from denied
+        if token is not None:
+            response.status_code = 201
+            response.set_cookie(
+                COOKIE,
+                token,
+                path="/",
+                max_age=int(LIFETIME.total_seconds()),
+                httponly=True,
+                secure=True,
+                samesite="strict",
+            )
+        return result
+
+    @router.get("")
+    def status(request: Request) -> dict[str, Any]:
+        with sessions.begin() as db:
+            row = find_live(db, request.cookies.get(COOKIE), clock)
+            if row is not None:
+                return _status(db, row)
+        raise HTTPException(404, "not found")
+
+    @router.post("/persona")
+    def persona(request: Request, body: Persona) -> dict[str, Any]:
+        with sessions.begin() as db:
+            row = find_live(db, request.cookies.get(COOKIE), clock, lock="update")
+            if row is not None:
+                target = db.scalar(
+                    select(User.id).where(
+                        User.id == body.user_id, User.org_id == row.org_id, User.active
+                    )
+                )
+                if target is not None:
+                    row.user_id = target
+                    return _status(db, row)
+        raise HTTPException(404, "not found")
+
+    @router.delete("", status_code=204)
+    def end(request: Request) -> Response:
+        with sessions.begin() as db:
+            row = find_live(db, request.cookies.get(COOKIE), clock, lock="update")
+            if row is not None:
+                row.ended_at = clock.now()
+        if row is None:
+            raise HTTPException(404, "not found")
+        response = Response(status_code=204)
+        response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+        return response
+
+    def store(token: str | None, slug: str, raw: bytes, headers: Any) -> Accepted:
+        with sessions.begin() as db:
+            # Intake holds the session row through the count and insert, including across APIs.
+            row = find_live(db, token, clock, lock="update")
+            if row is not None:
+                source = db.scalar(
+                    select(Source).where(Source.org_id == row.org_id, Source.slug == slug)
+                )
+                if source is not None:
+                    return accept_message(
+                        db, source, raw, JSON_TYPE, headers, max_messages=MAX_MESSAGES
+                    )
+        raise HTTPException(404, "not found")
+
+    @router.post("/intake")
+    async def intake(request: Request) -> JSONResponse:
+        slug = f"{request.state.sandbox.org_id}-{SITE_FORM}"
+        if not per_ip.allow(client_ip(request)):
+            raise HTTPException(429, "too many requests from this address")
+        if request.headers.get("content-type", "").partition(";")[0].strip().lower() != JSON_TYPE:
+            raise HTTPException(415, f"this source takes {JSON_TYPE}")
+        declared = request.headers.get("content-length", "")
+        try:
+            if declared.isascii() and declared.isdecimal() and int(declared) > MAX_BYTES:
+                raise BodyTooLargeError
+            raw = await read_limited(request.stream(), MAX_BYTES)
+        except BodyTooLargeError as large:
+            raise HTTPException(413, f"the body is over {MAX_BYTES} bytes") from large
+        except (ValueError, ClientDisconnect) as invalid:
+            raise HTTPException(400, "invalid request body") from invalid
+        try:
+            body = json.loads(raw)
+        except (ValueError, RecursionError) as invalid:
+            raise HTTPException(400, "expected a JSON object") from invalid
+        if not isinstance(body, dict):
+            raise HTTPException(400, "expected a JSON object")
+        if not per_source.allow(slug):
+            raise HTTPException(429, "too many requests for this source")
+        try:
+            accepted = await run_in_threadpool(
+                store, request.cookies.get(COOKIE), slug, raw, request.headers
+            )
+        except MessageLimitError as full:
+            raise HTTPException(429, "This demo has reached its message limit.") from full
+        return JSONResponse(
+            {"status": accepted.status, "message_id": str(accepted.message_id)},
+            status_code=202 if accepted.status == "received" else 200,
+        )
+
+    return router

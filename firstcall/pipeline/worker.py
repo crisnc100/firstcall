@@ -21,6 +21,7 @@ from firstcall.notes.reader import NoteReader, reread_notes
 from firstcall.pipeline.jobs import TRANSCRIBE, claim, reap, run_one
 from firstcall.pipeline.model_read import ModelReader
 from firstcall.pipeline.reread import reread
+from firstcall.sandbox.sweep import sweep
 from firstcall.settings import Settings
 from firstcall.voice.job import expire_waiting, run_transcription
 
@@ -76,6 +77,8 @@ def tick(
     """One scheduler pass: return jobs whose lease ran out, then reread rules-path messages
     and notes that wait for a model, if the model is available."""
     done = {"reaped": reap(sessions, clock, settings.max_attempts)}
+    if settings.env == "beta":
+        done["swept_sandboxes"] = sweep(sessions, clock.now())
     if reader is not None:
         done.update({f"reread_{k}": v for k, v in reread(sessions, reader).items()})
         notes = reread_notes(sessions, NoteReader(reader.gateway))

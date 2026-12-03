@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -82,12 +83,28 @@ class Settings(BaseSettings):
     # Plain-http push endpoints, for the fake push service in tests and compose only.
     push_allow_http: bool = False
 
+    @property
+    def beta_origin(self) -> str:
+        url = urlsplit(self.base_url)
+        port = url.port
+        authority = (
+            url.netloc.lower()
+            if port not in (None, 443)
+            else url.netloc.lower().removesuffix(":443")
+        )
+        return f"https://{authority}"
+
     @model_validator(mode="after")
     def _no_failpoints_in_beta(self) -> Settings:
         if self.env == "beta" and self.failpoint:
             raise ValueError("FIRSTCALL_FAILPOINT is refused when FIRSTCALL_ENV=beta")
         if self.env == "beta" and self.push_allow_http:
             raise ValueError("FIRSTCALL_PUSH_ALLOW_HTTP is refused when FIRSTCALL_ENV=beta")
-        if self.env == "beta" and self.base_url == LOCAL_BASE_URL:
-            raise ValueError("set FIRSTCALL_BASE_URL to the board's public address in beta")
+        if self.env == "beta":
+            url = urlsplit(self.base_url)
+            if url.scheme != "https" or not url.hostname or url.username is not None:
+                raise ValueError(
+                    "set FIRSTCALL_BASE_URL to the board's public HTTPS address in beta"
+                )
+            _ = url.port
         return self

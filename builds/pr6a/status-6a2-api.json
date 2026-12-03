@@ -1,0 +1,1 @@
+{"f1": {"status": "fixed", "reason": "Beta board writes re-resolve the live session and selected persona inside the write transaction (235421a); tests prove a delayed write after Delete now is refused and a write across a switch acts as the new persona."}}

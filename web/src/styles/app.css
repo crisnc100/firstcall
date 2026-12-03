@@ -301,6 +301,19 @@ h2 {
   text-decoration: none;
   cursor: pointer;
 }
+.sandbox-controls {
+  padding: var(--s2) var(--s4);
+}
+.sandbox-controls label {
+  display: grid;
+  gap: var(--s2);
+}
+.sandbox-controls select {
+  min-height: 44px;
+}
+.sandbox-controls .danger-text:empty {
+  display: none;
+}
 .menu a + button {
   border-top: 1px dashed var(--paper-rule);
 }
@@ -1320,6 +1333,9 @@ tr.inactive th {
   .right .who,
   .topbar .mark {
     display: none;
+  }
+  [data-beta] .right .who {
+    display: inline-flex;
   }
   .page-title {
     display: block;

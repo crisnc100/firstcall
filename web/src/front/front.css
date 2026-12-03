@@ -139,6 +139,19 @@ h1 {
   line-height: 1.45;
 }
 
+.demo-start,
+[data-beta] .team-signin {
+  display: none;
+}
+[data-beta] .demo-start {
+  display: inline-block;
+  margin-top: 1.25rem;
+  padding: 0.625rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
 /* The pass: one steel bar across the page. Its lower lip overlaps the top of each ticket,
    the way a rail grips the paper it holds. */
 .pass {

@@ -75,7 +75,8 @@ These terms are fixed. Code, tests and docs use them with exactly these meanings
 - **Honeypot:** a form field hidden from people. Only bots fill it, so a post with it filled is spam.
 - **Intake answers:**
   - 202: stored. 200: a repeat delivery (see Delivery key).
-  - 401: bad credentials. 404: unknown source.
+  - 401: bad credentials. 404: unknown source, or any public intake address when
+    `FIRSTCALL_ENV=beta`.
   - 413: the body is over 10 MB for email or 1 MB for a form or call service, checked while the
     body streams in, so a chunked upload without a length is cut off too.
   - 415: the wrong content type: `message/rfc822` for email, `application/json` otherwise.
@@ -249,6 +250,27 @@ append-only history, so a reopen never erases one.
 - The lead events table is the outbox: because each event commits with its change, a crash after
   commit loses nothing. Webhook delivery reads from it.
 
+## The public demo (beta)
+
+- **Visitor demo (sandbox):** a company created for one visitor when `FIRSTCALL_ENV=beta`. It has
+  demo timing, the cast from `config/demo.yaml` and an empty board. It is quiet: it sends no
+  alerts and is never reread in the background.
+- **Demo session:** the row that ties a browser to its demo. It keeps a SHA-256 hash of the
+  cookie, the selected person, when it was made, when it ended, and how many paid reads it
+  has used. A demo is live for 24 hours from creation unless it is ended first.
+- **Route table:** the list that sorts every beta route as public, demo-only or closed. See
+  [the board doc](board.md#the-public-demo-beta).
+- **Demo limits:** 10 new demos per client address per hour, 300 live demos on the site, 200
+  messages per demo, and 30 paid model reads per demo. The 30-read count is checked together
+  with the site's daily cap, and a refused read is treated like any budget refusal: the lead's notes show
+  "Model limit reached. Try again tomorrow." Each limit shows only when it is hit.
+- **Ended demo:** a demo whose visitor pressed **Delete now**, or whose 24 hours passed. It
+  can no longer be reached.
+- **Sweep:** the scheduler pass, run on each `tick` in beta, that erases demos ended more than
+  five minutes ago. Each demo is erased in one transaction, rows in a fixed order, and every
+  row for it goes. It skips a demo that has a running job or whose rows are locked by a late
+  write, and tries it again on the next pass.
+
 ## The model read
 
 - **Model read:** one model call per message, which reads the message into the same fields
@@ -290,7 +312,7 @@ append-only history, so a reopen never erases one.
   lead holds it. When the model says the message is not a lead, the lead stays and gets a
   flag for the monitor. Only messages that created a lead are reread. Messages of a quiet
   company are not reread.
-- **Quiet company:** a company on demo timing or one filled by `demo replay`. It never gets
+- **Quiet company:** a company on demo timing, one filled by `demo replay`, or a visitor demo. It never gets
   a push or an email digest, and its notes and messages are not reread in the background.
   Its escalations still fire and are recorded, but queue no alert. Its first read of a new
   message still uses the shared cap.

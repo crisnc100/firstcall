@@ -1,6 +1,6 @@
 // One lead: read-only, plus exactly the actions the API lists for this viewer.
 
-import { api, ApiError, session, type LeadDetail, type MessageRow, type Team } from "../api";
+import { api, ApiError, MODEL_LIMIT, session, type LeadDetail, type MessageRow, type Team } from "../api";
 import { announce, h, link } from "../dom";
 import { fullTime, shortTime } from "../format";
 import { icon } from "../icons";
@@ -61,6 +61,7 @@ function messageBlock(message: MessageRow): HTMLElement[] {
     ),
     text,
   ];
+  if (message.model_unavailable === "budget") parts.push(h("p", { class: "notice", text: MODEL_LIMIT }));
   if ((message.text ?? "").split("\n").length > 12) {
     text.classList.add("clipped");
     const more = h("button", { class: "btn secondary", text: "Show the whole message", attrs: { type: "button" } });

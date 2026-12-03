@@ -1,0 +1,1 @@
+{"x1": {"status": "deferred", "reason": "Hardening: notes and lead actions have no per-sandbox row cap (intake has 200). They act only on the visitor's own leads, which intake already caps, and the sandbox lives at most a day.", "fix": "Count notes per sandbox against a cap at admission."}}

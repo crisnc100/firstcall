@@ -78,25 +78,48 @@ def accept(
     *,
     received_at: datetime | None = None,
 ) -> Accepted:
-    key = delivery_key(source, raw, headers)
     with sessions.begin() as session:
-        lock_all(session, [("delivery", str(source.id), key.key or key.body_sha256)])
-        existing = _existing(session, source, key, received_at)
-        if existing is not None:
-            return Accepted("duplicate_delivery", existing)
-        message = Message(
-            id=uuid.uuid4(),
-            org_id=source.org_id,
-            source_id=source.id,
-            content_type=content_type,
-            raw=raw,
-            body_sha256=key.body_sha256,
-            delivery_key=key.key,
-            status="received",
+        return accept_message(session, source, raw, content_type, headers, received_at=received_at)
+
+
+class MessageLimitError(Exception):
+    pass
+
+
+def accept_message(
+    session: Session,
+    source: Source,
+    raw: bytes,
+    content_type: str,
+    headers: Mapping[str, str],
+    *,
+    received_at: datetime | None = None,
+    max_messages: int | None = None,
+) -> Accepted:
+    key = delivery_key(source, raw, headers)
+    lock_all(session, [("delivery", str(source.id), key.key or key.body_sha256)])
+    existing = _existing(session, source, key, received_at)
+    if existing is not None:
+        return Accepted("duplicate_delivery", existing)
+    if max_messages is not None:
+        count = session.scalar(
+            select(func.count()).select_from(Message).where(Message.org_id == source.org_id)
         )
-        if received_at is not None:
-            message.received_at = received_at
-        session.add(message)
-        session.flush()
-        add_job(session, message)
+        if (count or 0) >= max_messages:
+            raise MessageLimitError
+    message = Message(
+        id=uuid.uuid4(),
+        org_id=source.org_id,
+        source_id=source.id,
+        content_type=content_type,
+        raw=raw,
+        body_sha256=key.body_sha256,
+        delivery_key=key.key,
+        status="received",
+    )
+    if received_at is not None:
+        message.received_at = received_at
+    session.add(message)
+    session.flush()
+    add_job(session, message)
     return Accepted("received", message.id)

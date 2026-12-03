@@ -19,7 +19,8 @@ def test_every_domain_table_has_a_non_null_org_id() -> None:
         column = tables[name].columns.get("org_id")
         assert column is not None, f"{name} has no org_id"
         assert column.nullable is False, f"{name}.org_id is nullable"
-        assert {fk.column.table.name for fk in column.foreign_keys} == {"orgs"}, name
+        targets = {"orgs", "users"} if name == "sandbox_sessions" else {"orgs"}
+        assert {fk.column.table.name for fk in column.foreign_keys} == targets, name
 
 
 def test_only_the_root_heartbeats_and_site_budget_are_company_independent() -> None:

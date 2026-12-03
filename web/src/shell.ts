@@ -1,9 +1,10 @@
 // The signed-in frame: top bar, bottom tab bar on phones, and the main area a page fills.
 // Nav items come from the session; an item the user cannot use is not shown at all.
 
-import { api, session, signOut, type Session } from "./api";
+import { api, beta, session, signOut, type Session } from "./api";
 import { h, link } from "./dom";
 import { icon, type IconName } from "./icons";
+import { sandboxControls } from "./pages/sandbox";
 import { navigate } from "./router";
 
 interface NavItem {
@@ -44,11 +45,12 @@ function topItems(s: Session): NavItem[] {
   if (inTeam(s)) items.push(ITEMS.pool, ITEMS.mine);
   if (watches(s)) items.push(ITEMS.unassigned, ITEMS.waiting, ITEMS.tray);
   if (leadsTeams(s)) items.push(ITEMS.dashboard);
-  if (s.user.roles.includes("admin")) items.push(ITEMS.users);
+  if (!beta && s.user.roles.includes("admin")) items.push(ITEMS.users);
   return items;
 }
 
 function bottomItems(s: Session): NavItem[] {
+  if (beta) return topItems(s);
   if (inTeam(s) && watches(s)) return [ITEMS.pool, ITEMS.unassigned, ITEMS.mine, ITEMS.more];
   if (watches(s)) return [ITEMS.unassigned, ITEMS.waiting, ITEMS.tray, ITEMS.account];
   return [ITEMS.pool, ITEMS.mine, ITEMS.inbox, ITEMS.account];
@@ -88,6 +90,7 @@ export function setUnread(count: number): void {
 
 /** Re-read the unread count; every list poll calls it, so the badge keeps up. */
 export async function refreshUnread(): Promise<void> {
+  if (beta) return;
   try {
     const rows = await api<{ read: boolean }[]>("GET", "/inbox");
     setUnread(rows.filter((row) => !row.read).length);
@@ -102,7 +105,7 @@ export function setTitle(title: string): void {
   if (slot) slot.textContent = title;
 }
 
-export function frame(root: HTMLElement): HTMLElement {
+export function frame(root: HTMLElement, reset: () => void): HTMLElement {
   const s = session();
   if (!s) throw new Error("frame needs a session");
   const badge = h("span", { class: "count num", text: String(unread), attrs: { hidden: unread === 0 } });
@@ -128,7 +131,7 @@ export function frame(root: HTMLElement): HTMLElement {
   who.addEventListener("click", () => {
     menu.hidden = !menu.hidden;
     who.setAttribute("aria-expanded", String(!menu.hidden));
-    if (!menu.hidden) menu.querySelector<HTMLElement>("a,button")?.focus();
+    if (!menu.hidden) menu.querySelector<HTMLElement>("a,button,select")?.focus();
   });
   menu.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -136,7 +139,8 @@ export function frame(root: HTMLElement): HTMLElement {
       who.focus();
     }
   });
-  menu.append(
+  if (beta) menu.append(sandboxControls(reset));
+  else menu.append(
     link("/alerts", "Alerts on this device"),
     h("button", { text: "Sign out", attrs: { type: "button" }, on: { click: () => void leave() } }),
   );
@@ -159,7 +163,7 @@ export function frame(root: HTMLElement): HTMLElement {
       h("a", { class: "mark", text: "Firstcall", attrs: { href: homeFor(s), "data-link": true } }),
       h("span", { class: "page-title" }),
       tabs,
-      h("div", { class: "right" }, inbox, who, menu),
+      h("div", { class: "right" }, beta ? null : inbox, who, menu),
     ),
   );
   const main = h("main", { attrs: { id: "main", tabindex: "-1" } });

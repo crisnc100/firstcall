@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -17,11 +17,13 @@ from starlette.concurrency import run_in_threadpool
 
 from firstcall.board.routes import board_router
 from firstcall.core.clock import Clock
-from firstcall.db import Source, make_engine, make_sessions
+from firstcall.db import Source, make_engine, make_sessions, outside_sandboxes
 from firstcall.intake import auth
 from firstcall.intake.limits import BodyTooLargeError, RateLimiter, ip_key, read_limited
 from firstcall.intake.store import accept
 from firstcall.runtime import SystemClock
+from firstcall.sandbox.access import WEB_SHELLS, BetaAccess
+from firstcall.sandbox.routes import sandbox_router
 from firstcall.settings import Settings
 
 WEB_DIST = Path(__file__).resolve().parents[1] / "web" / "dist"
@@ -66,7 +68,9 @@ def create_app(
 
     def load_source(slug: str) -> Source | None:
         with sessions() as session:
-            return session.scalar(select(Source).where(Source.slug == slug))
+            return session.scalar(
+                select(Source).where(Source.slug == slug, outside_sandboxes(Source.org_id))
+            )
 
     def cors(source: Source | None, request: Request) -> dict[str, str]:
         origin = request.headers.get("origin")
@@ -83,7 +87,11 @@ def create_app(
         now = monotonic()
         if origins_cache["at"] is None or now - origins_cache["at"] >= 60:
             with sessions() as session:
-                rows = session.execute(select(Source.slug, Source.allowed_origins)).all()
+                rows = session.execute(
+                    select(Source.slug, Source.allowed_origins).where(
+                        outside_sandboxes(Source.org_id)
+                    )
+                ).all()
             origins_cache["by_slug"] = {s: list(o) for s, o in rows}
             origins_cache["at"] = now
         return origins_cache["by_slug"].get(slug, [])
@@ -187,10 +195,24 @@ def create_app(
     async def preflight_with_token(request: Request, slug: str, token: str) -> Response:
         return await preflight(request, slug)
 
-    app.include_router(board_router(settings, sessions, clock, monotonic, client_ip))
-
-    if WEB_DIST.is_dir():
-        serve_pages(app, WEB_DIST)
+    board = board_router(settings, sessions, clock, monotonic, client_ip)
+    if settings.env == "beta":
+        sandbox = sandbox_router(sessions, clock, monotonic, client_ip, per_ip, per_source)
+        # The API matcher needs the same concrete routes and order as the request router.
+        app.router.routes.extend(board.routes)
+        app.router.routes.extend(sandbox.routes)
+        serve_beta_pages(app, WEB_DIST)
+        app.add_middleware(
+            BetaAccess,
+            routes=app.routes,
+            sessions=sessions,
+            clock=clock,
+            origin=settings.beta_origin,
+        )
+    else:
+        app.include_router(board)
+        if WEB_DIST.is_dir():
+            serve_pages(app, WEB_DIST)
     return app
 
 
@@ -209,3 +231,46 @@ def serve_pages(app: FastAPI, dist: Path) -> None:
             path, "app.html"
         )
         return FileResponse(root / name, headers={"Cache-Control": "no-cache"})
+
+
+def serve_beta_pages(app: FastAPI, dist: Path) -> None:
+    root = dist.resolve()
+
+    def shell(name: str) -> Response:
+        file = root / name
+        if not file.is_file():
+            return _error(503, "web build unavailable")
+        if name == "results.html":
+            return FileResponse(file)
+        html = file.read_text().replace('<html lang="en"', '<html lang="en" data-beta', 1)
+        return HTMLResponse(
+            html.replace('<link rel="manifest" href="/manifest.webmanifest" />', "")
+        )
+
+    def front() -> Response:
+        return shell("index.html")
+
+    def results() -> Response:
+        return shell("results.html")
+
+    def board() -> Response:
+        return shell("app.html")
+
+    app.get("/")(front)
+    app.get("/results")(results)
+    app.get("/results/")(results)
+    for path in WEB_SHELLS:
+        app.get(path)(board)
+
+    def asset(folder: str):
+        def file(path: str) -> Response:
+            directory = root / folder
+            target = (directory / path).resolve()
+            if directory not in target.parents or not target.is_file():
+                return _error(404, "not found")
+            return FileResponse(target)
+
+        return file
+
+    for folder in ("assets", "fonts"):
+        app.get(f"/{folder}/{{path:path}}")(asset(folder))

@@ -1,6 +1,6 @@
 // The Not-a-lead tray and one tray message, with the rescue.
 
-import { api, ApiError, type MessageRow } from "../api";
+import { api, ApiError, MODEL_LIMIT, type MessageRow } from "../api";
 import { announce, h, link } from "../dom";
 import { fullTime, shortTime } from "../format";
 import { icon } from "../icons";
@@ -166,6 +166,7 @@ function draw(main: HTMLElement, row: MessageRow): void {
       h("dd", { text: row.reason ?? "" }),
     ),
     messageText(row.text),
+    ...(row.model_unavailable === "budget" ? [h("p", { class: "notice", text: MODEL_LIMIT })] : []),
     rescue,
     status,
   );

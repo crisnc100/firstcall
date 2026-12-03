@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from firstcall.board import accounts, dashboard, escalate, followups, leads, notes
 from firstcall.core.access import Viewer
 from firstcall.core.outcomes import LOST_REASONS
-from firstcall.db import Alert, Job, Message, Note, Org, PushSend, Source, Team
+from firstcall.db import Alert, Job, Message, Note, Org, PushSend, SandboxSession, Source, Team
 from firstcall.intake.store import accept
 from firstcall.pipeline.process import process
 
@@ -235,7 +235,7 @@ def replay(
         )
         with scoped.begin() as db:
             org = db.scalar(select(Org).where(Org.slug == company).with_for_update())
-            if org is None or not org.demo_timing:
+            if org is None or not org.demo_timing or db.get(SandboxSession, org.id) is not None:
                 raise ValueError("Choose a company set up with demo timing.")
             if org.demo_replay or db.scalar(
                 select(Message.id).where(Message.org_id == org.id).limit(1)

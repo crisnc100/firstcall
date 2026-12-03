@@ -1,6 +1,6 @@
 // Pool, My leads and Unassigned: one lead list each, refreshed in place.
 
-import { api, session, type Lead, type Team } from "../api";
+import { api, beta, session, type Lead, type Team } from "../api";
 import { h, link, remember } from "../dom";
 import { LeadList, type Mode } from "../leadlist";
 import { emptyState, loadFailed, poll, skeleton, staleLine } from "../poller";
@@ -94,7 +94,7 @@ export function poolPage(main: HTMLElement, params: Record<string, string>): Cle
         ),
       );
     }
-    if (!owned) before.push(alertsNudge());
+    if (!owned && !beta) before.push(alertsNudge());
     stop = leadsView(main, {
       heading: owned ? `Owned in ${chosen.name}` : `${chosen.name} pool`,
       count: (n) => (owned ? `${n} open` : `${n} waiting`),

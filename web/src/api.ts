@@ -50,6 +50,7 @@ export interface MessageRow {
   email: string | null;
   item: string | null;
   text?: string;
+  model_unavailable?: string | null;
 }
 
 export interface Followup {
@@ -136,6 +137,20 @@ export interface Session {
   demo_timing: boolean;
 }
 
+export interface Sandbox {
+  cast: User[];
+  viewer: User;
+  expires_at: string;
+}
+
+export const beta = document.documentElement.hasAttribute("data-beta");
+export const MODEL_LIMIT = "Model limit reached. Try again tomorrow.";
+let demo: Sandbox | null = null;
+
+export function sandbox(): Sandbox | null {
+  return demo;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -148,14 +163,14 @@ export class ApiError extends Error {
 let csrf = "";
 let skewMs = 0;
 let current: Session | null = null;
-let onSignedOut: (() => void) | null = null;
+let onSessionChanged: ((fresh: Session | null) => void) | null = null;
 
 export function serverNow(): number {
   return Date.now() + skewMs;
 }
 
-export function whenSignedOut(handler: () => void): void {
-  onSignedOut = handler;
+export function whenSessionChanged(handler: (fresh: Session | null) => void): void {
+  onSessionChanged = handler;
 }
 
 export function session(): Session | null {
@@ -196,13 +211,18 @@ async function detail(response: Response): Promise<string> {
 
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response = await send(method, path, body);
-  if (response.status === 403 && method !== "GET") {
+  if (!beta && response.status === 403 && method !== "GET") {
     // The token may have rotated (a new sign-in in another tab); fetch it and try once more.
     if (await loadSession()) response = await send(method, path, body);
   }
+  if (beta && response.status === 404 && current && !path.startsWith("/sandbox")) {
+    const previous = current.user.id;
+    const fresh = await loadSession().catch(() => undefined);
+    if (fresh !== undefined && fresh?.user.id !== previous) onSessionChanged?.(fresh);
+  }
   if (response.status === 401 && path !== "/session") {
     current = null;
-    onSignedOut?.();
+    onSessionChanged?.(null);
   }
   if (!response.ok) throw new ApiError(response.status, await detail(response));
   if (response.status === 204) return undefined as T;
@@ -210,6 +230,13 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
 }
 
 export async function loadSession(): Promise<Session | null> {
+  if (beta) {
+    const response = await send("GET", "/sandbox");
+    if (!response.ok && response.status !== 404) throw new ApiError(response.status, await detail(response));
+    demo = response.ok ? (await response.json()) as Sandbox : null;
+    current = demo ? { user: demo.viewer, csrf: "", demo_timing: true } : null;
+    return current;
+  }
   const response = await send("GET", "/session");
   if (!response.ok) {
     current = null;
