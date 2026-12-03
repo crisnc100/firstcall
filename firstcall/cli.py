@@ -466,9 +466,9 @@ app.add_typer(user_app, name="user")
 def _one_org(session: Session) -> Any:
     from sqlalchemy import select
 
-    from firstcall.db import Org
+    from firstcall.db import Org, outside_sandboxes
 
-    orgs = list(session.scalars(select(Org)))
+    orgs = list(session.scalars(select(Org).where(outside_sandboxes(Org.id))))
     if len(orgs) != 1:
         raise typer.BadParameter("these commands expect exactly one org; run `firstcall seed`")
     return orgs[0]

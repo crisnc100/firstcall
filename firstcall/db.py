@@ -19,6 +19,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     LargeBinary,
@@ -81,7 +82,7 @@ class Org(Base):
 
 
 def quiet_orgs() -> Select[uuid.UUID]:
-    return select(Org.id).where(Org.demo_timing | Org.demo_replay)
+    return select(Org.id).where(Org.demo_timing | Org.demo_replay | ~outside_sandboxes(Org.id))
 
 
 def is_quiet_org(session: Session, org_id: uuid.UUID) -> bool:
@@ -335,7 +336,7 @@ class SiteBudgetLedger(Base):
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("org_id", "email"),)
+    __table_args__ = (UniqueConstraint("org_id", "email"), UniqueConstraint("org_id", "id"))
     id: Mapped[uuid.UUID] = _uuid()
     org_id: Mapped[uuid.UUID] = _org()
     # Stored lowercased; sign-in lowercases what is typed.
@@ -347,6 +348,25 @@ class User(Base):
     roles: Mapped[list[Any]] = mapped_column(JSON, default=list)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SandboxSession(Base):
+    __tablename__ = "sandbox_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ("org_id", "user_id"), ("users.org_id", "users.id"), name="sandbox_user_in_org"
+        ),
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orgs.id"), primary_key=True)
+    user_id: Mapped[uuid.UUID]
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paid_reads: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+
+
+def outside_sandboxes(org_id: Any) -> Any:
+    return org_id.not_in(select(SandboxSession.org_id))
 
 
 class Membership(Base):

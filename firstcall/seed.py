@@ -12,7 +12,7 @@ from firstcall.core.cadence import cadence_from
 from firstcall.core.escalation import DEMO_MINUTES, overrides_from
 from firstcall.core.hours import WEEKDAYS, hours_from
 from firstcall.corpus.world import World, load_world
-from firstcall.db import Agent, Org, Source, Team
+from firstcall.db import Agent, Org, Source, Team, outside_sandboxes
 from firstcall.intake import auth
 
 SOURCE_FIELDS = (
@@ -39,11 +39,24 @@ def seed(
             session.flush()
         if demo_timing:
             org.demo_timing = True
-        teams = _teams(session, org, raw["teams"])
-        _agents(session, org, raw["agents"])
-        for spec in raw["sources"]:
-            _source(session, org, spec, teams)
+        seed_company(session, org, world)
         return org.id
+
+
+def seed_company(session: Session, org: Org, world: World, *, sandbox: bool = False) -> None:
+    teams = _teams(session, org, world.raw["teams"])
+    _agents(session, org, world.raw["agents"])
+    for spec in world.raw["sources"]:
+        if sandbox:
+            spec = {
+                **spec,
+                "slug": f"{org.id}-{spec['slug']}",
+                "auth_method": "token",
+                "basic_user": None,
+                "hmac_secret_env": None,
+                "allowed_origins": [],
+            }
+        _source(session, org, spec, teams)
 
 
 def _teams(session: Session, org: Org, specs: list[dict[str, Any]]) -> dict[str, uuid.UUID]:
@@ -100,7 +113,9 @@ def set_secret(sessions: sessionmaker[Any], slug: str) -> str:
     """A new token or password for a source, returned once and stored only as a hash. The
     old one stops working at once."""
     with sessions.begin() as session:
-        source = session.scalar(select(Source).where(Source.slug == slug))
+        source = session.scalar(
+            select(Source).where(Source.slug == slug, outside_sandboxes(Source.org_id))
+        )
         if source is None:
             raise LookupError(f"no source named {slug}")
         secret = auth.new_token()

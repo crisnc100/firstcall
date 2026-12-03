@@ -36,6 +36,7 @@ from firstcall.db import (
     Team,
     User,
     UserSession,
+    outside_sandboxes,
 )
 
 MIN_PASSWORD = 12
@@ -192,7 +193,11 @@ def deactivate(session: Session, user: User, clock: Clock) -> list[leads.Done]:
 
 def verify(session: Session, email: str, password: str) -> User | None:
     """The active user with this email and password, or None."""
-    users = list(session.scalars(select(User).where(User.email == normal_email(email))))
+    users = list(
+        session.scalars(
+            select(User).where(User.email == normal_email(email), outside_sandboxes(User.org_id))
+        )
+    )
     user = users[0] if len(users) == 1 else None
     stored = user.password_hash if user and user.password_hash else _decoy_hash()
     with _verifying:

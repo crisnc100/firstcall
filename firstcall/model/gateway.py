@@ -46,6 +46,7 @@ from firstcall.model.transport import (
     TransportRequest,
     make_transport,
 )
+from firstcall.sandbox.sessions import reserve_paid_read
 from firstcall.settings import Settings
 
 ATTEMPTS = 2
@@ -282,7 +283,7 @@ class Gateway:
         for _ in range(ATTEMPTS):
             if self.config.site_budget:
                 reserved_day = self.clock.now().astimezone(UTC).date()
-                self._reserve_site(reserved_day, estimate)
+                self._reserve_site(reserved_day, estimate, request.org_id)
             else:
                 reserved_day = None
                 self._reserve(request.org_id, estimate)
@@ -364,7 +365,7 @@ class Gateway:
             row = self._ledger(session, org_id)
             row.spent_usd += difference
 
-    def _reserve_site(self, day: date, estimate: Decimal) -> None:
+    def _reserve_site(self, day: date, estimate: Decimal, org_id: uuid.UUID) -> None:
         with self.sessions.begin() as session:
             session.execute(
                 insert(SiteBudgetLedger)
@@ -372,7 +373,9 @@ class Gateway:
                 .on_conflict_do_nothing(index_elements=["day"])
             )
             row = session.get_one(SiteBudgetLedger, day, with_for_update=True)
-            if row.spent_usd + estimate > SITE_DAILY_CAP_USD:
+            if row.spent_usd + estimate > SITE_DAILY_CAP_USD or not reserve_paid_read(
+                session, org_id
+            ):
                 raise ModelUnavailableError(BUDGET)
             row.spent_usd += estimate
 
