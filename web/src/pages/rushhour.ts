@@ -161,7 +161,7 @@ function cardItem(card: Card): { item: HTMLElement; draw: (busy: boolean) => voi
 }
 
 /** The Rush hour button and the section it opens. */
-export function rushHour(sent: Sent): { button: HTMLElement; section: HTMLElement; stop: () => void } {
+export function rushHour(sent: Sent): { button: HTMLElement; section: HTMLElement; close: () => void; stop: () => void } {
   const button = h("button", {
     class: "btn primary",
     text: "Rush hour",
@@ -181,9 +181,7 @@ export function rushHour(sent: Sent): { button: HTMLElement; section: HTMLElemen
   const section = h(
     "section",
     { class: "rush", attrs: { id: "rush-hour", "aria-label": "Rush hour" } },
-    h("p", {
-      text: `Leads come in bursts, and the ones nobody owns go cold. Pick who writes in, up to ${RUN_LIMIT}, and they arrive over about 30 seconds. Unclaimed leads turn Late after 1.5 minutes and Very late after 4.`,
-    }),
+    h("p", { text: "Pick who writes in. They arrive over about 30 seconds, as on a busy morning." }),
     h("div", { class: "line" }, surpriseKey, go, halt),
     status,
     error,
@@ -200,6 +198,8 @@ export function rushHour(sent: Sent): { button: HTMLElement; section: HTMLElemen
     halt.hidden = !busy;
     status.textContent = statusText();
     error.textContent = run?.error ?? "";
+    // While a run sends, the picks are locked, so the list only takes room from the board.
+    list.hidden = busy;
     for (const row of rows) row.draw(busy);
   };
   const watcher = { draw, sent };
@@ -216,5 +216,13 @@ export function rushHour(sent: Sent): { button: HTMLElement; section: HTMLElemen
     changed();
   });
   draw();
-  return { button, section, stop: () => watchers.delete(watcher) };
+  return {
+    button,
+    section,
+    close: () => {
+      open = false;
+      changed();
+    },
+    stop: () => watchers.delete(watcher),
+  };
 }

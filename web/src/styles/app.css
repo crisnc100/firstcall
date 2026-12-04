@@ -1555,7 +1555,7 @@ tr.inactive th {
 }
 
 /* The private demo's Try it panel: on steel beside the board on a wide screen, under the
-   page on a narrower one. Its form is a posted card and its message trail a paper strip. */
+   page on a narrower one. The guide and the form are posted cards; the trail is a paper strip. */
 .with-aside > main {
   padding-bottom: var(--s6);
 }
@@ -1578,9 +1578,6 @@ tr.inactive th {
 .tryit .contact h3 {
   margin: 0;
 }
-.tryit .write-own {
-  margin: var(--s5) 0 0;
-}
 .tryit .contact p {
   margin: 0;
 }
@@ -1595,6 +1592,89 @@ tr.inactive th {
 }
 .tryit .danger-text:empty {
   display: none;
+}
+.tryit h2 {
+  margin-bottom: var(--s3);
+}
+.guide {
+  gap: var(--s2);
+  margin-top: 0;
+}
+.guide .guide-count {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--face-label);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tryit .guide h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+}
+.guide .guide-line {
+  margin: 0;
+}
+.guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s1);
+}
+.guide-body:empty {
+  display: none;
+}
+.guide-body .scorecard h3 {
+  display: none;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding-bottom: var(--s3);
+  border-bottom: 1px dashed var(--paper-rule);
+}
+.guide-nav {
+  display: flex;
+  gap: var(--s2);
+}
+.tryit .happened h3 {
+  margin-top: var(--s5);
+}
+.happened p {
+  margin: 0;
+}
+.happened .who {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.happened .latest-what {
+  margin-top: 2px;
+}
+.see-all {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.see-all:hover {
+  text-decoration-thickness: 3px;
+}
+.tryit .tools {
+  margin-top: var(--s4);
+}
+.tryit .opened > * {
+  margin-top: var(--s4);
 }
 .trail li {
   display: block;
@@ -1657,14 +1737,14 @@ tr.inactive th {
 
 /* Rush hour's cards: a paper strip of buyers to tick, short enough to scan beside the board. */
 .rush > p:first-child {
-  margin: var(--s4) 0 var(--s3);
+  margin: 0 0 var(--s3);
 }
 .rush .line {
   flex-wrap: wrap;
   gap: var(--s2);
 }
 .rush-cards {
-  max-height: 420px;
+  max-height: 320px;
   overflow-y: auto;
   margin-top: var(--s3);
 }
@@ -1783,7 +1863,7 @@ tr.inactive th {
 
 /* Play the salesperson: one prompt in the panel, and on an owned lead the steps that follow. */
 .play p {
-  margin: 0 0 var(--s3);
+  margin: 0 0 var(--s2);
 }
 .next-steps {
   flex-direction: column;

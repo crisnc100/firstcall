@@ -1,5 +1,6 @@
-"""Play the salesperson in a browser, at desktop and phone width: the prompt, the clock to the
-second, the claim result, the next steps on the lead, and Your speed on the scorecard."""
+"""Play the salesperson in a browser, at desktop and phone width: the guide's claim step, the
+clock to the second, the claim result, the next steps on the lead, and Your speed on the
+scorecard the guide ends on."""
 
 from __future__ import annotations
 
@@ -67,23 +68,32 @@ def test_play_the_salesperson_claims_and_scores(
         page.get_by_role("button", name="Try the demo").click()
         expect(page).to_have_url(f"{beta_url}/pool")
         panel = page.get_by_role("complementary", name="Try it")
+        guide = panel.get_by_role("region", name="Guide")
         play = panel.get_by_role("region", name="Play the salesperson")
-        expect(play).to_contain_text("You're North Salesperson.")
-        expect(play).to_contain_text("You're in the North pool now.")
-        expect(panel.get_by_text("No claims yet.")).to_be_visible()
+        expect(guide).to_contain_text("Step 1 of 4")
+        expect(play).to_be_hidden()
 
-        # From anyone else, the one button makes the visitor North's salesperson again.
+        # As anyone else, a send moves the guide to the claim step, where the one button makes
+        # the visitor North's salesperson again.
         page.get_by_role("button", name="North Salesperson").click()
         page.get_by_role("combobox", name="Act as").select_option(label="Admin")
         expect(page.get_by_role("heading", name="Unassigned", exact=True)).to_be_visible()
+        expect(guide).to_contain_text("Step 1 of 4")
+        expect(play).to_have_count(0)
+        sample = panel.get_by_role("button", name="Send a sample lead")
+        sample.click()
+        expect(guide).to_contain_text("Step 2 of 4")
+        expect(sample).to_be_enabled()
         expect(play).to_contain_text("Act as North Salesperson.")
         play.get_by_role("button", name="Play the salesperson").click()
         expect(page.get_by_role("button", name="North Salesperson")).to_be_visible()
         expect(page.get_by_role("heading", name="North pool")).to_be_visible()
+        expect(guide).to_contain_text("Step 2 of 4")
+        expect(guide).to_contain_text("Claim one before it goes late")
+        expect(play).to_have_count(0)
+        panel.get_by_role("button", name="Scorecard", exact=True).click()
+        expect(panel.get_by_text("No claims yet.")).to_be_visible()
 
-        sample = panel.get_by_role("button", name="Send a sample lead")
-        sample.click()
-        expect(sample).to_be_enabled()
         sample.click()
         expect(sample).to_be_enabled()
         drain(sessions, clock, live_reader(sessions, clock, FakeTransport()))
@@ -105,6 +115,7 @@ def test_play_the_salesperson_claims_and_scores(
         connie.get_by_role("button", name="Claim Connie Kent").click()
         toast = page.locator("#toast")
         expect(toast).to_contain_text("You claimed Connie Kent in 48 seconds: on time.")
+        expect(guide).to_contain_text("Step 3 of 4")
         shot(page, f"{size}-2-claimed")
         amanda.get_by_role("button", name="Claim Amanda Gordon").click()
         expect(toast).to_contain_text("You claimed Amanda Gordon in 2 min 10 s: late.")
@@ -116,6 +127,7 @@ def test_play_the_salesperson_claims_and_scores(
         expect(items).to_have_count(3)
         expect(items.nth(0)).to_contain_text("Contact the buyer.")
         expect(items.nth(0).get_by_text("Done", exact=True)).to_have_count(0)
+        expect(guide).to_contain_text("Step 3 of 4")
         shot(page, f"{size}-3-lead")
         steps.get_by_role("button", name="Go to the note form").click()
         expect(page.locator("#note-text")).to_be_focused()
@@ -126,11 +138,13 @@ def test_play_the_salesperson_claims_and_scores(
         expect(steps.get_by_role("button", name="Go to the note form")).to_have_count(0)
         expect(items.nth(1).get_by_text("Done", exact=True)).to_be_visible()
         expect(items.nth(2).get_by_text("Done", exact=True)).to_have_count(0)
+        expect(guide).to_contain_text("Step 4 of 4")
         page.evaluate("window.scrollTo(0, 0)")
         shot(steps, f"{size}-4-next-steps")
 
         speed_box = panel.get_by_role("group", name="Your speed")
         expect(speed_box).to_be_visible()
+        expect(guide.get_by_role("group", name="Your speed")).to_be_visible()
         expect(speed(panel, "Claims").locator(".figure")).to_have_text("2")
         expect(speed(panel, "Fastest").locator(".figure")).to_have_text("48 s")
         expect(speed(panel, "Median").locator(".figure")).to_have_text("1 min 29 s")
@@ -138,6 +152,19 @@ def test_play_the_salesperson_claims_and_scores(
         expect(speed(panel, "On time").locator(".raw")).to_have_text("1 late")
         speed_box.scroll_into_view_if_needed()
         shot(panel.locator(".scorecard"), f"{size}-5-your-speed")
+        on_score = page.evaluate("document.documentElement.scrollWidth")
+        assert on_score <= viewport["width"], on_score
+
+        guide.get_by_role("button", name="Back").click()
+        expect(guide).to_contain_text("Step 3 of 4")
+        guide.get_by_role("button", name="Next").click()
+        expect(guide).to_contain_text("Step 4 of 4")
+        guide.get_by_role("button", name="Start over").click()
+        expect(guide).to_contain_text("Step 1 of 4")
+        # Start over replays the guide, so a send moves it on by itself again.
+        sample.click()
+        expect(guide).to_contain_text("Step 2 of 4")
+        expect(sample).to_be_enabled()
 
         with sessions() as db:
             assert db.scalar(

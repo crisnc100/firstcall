@@ -1,0 +1,35 @@
+{"rows":[
+{"behavior":"Try it panel becomes a one-step-at-a-time guide with Back, Next, Start over, auto-advance and a saved step",
+ "files":["web/src/pages/guide.ts","web/src/pages/tryit.ts","web/src/pages/salesperson.ts"],
+ "docs":[
+  {"path":"docs/board.md","claims":[
+   {"claim":"One card shows only the current step with Step N of 4, Back and Next","at":"web/src/pages/guide.ts:72"},
+   {"claim":"Steps: send leads, claim before late, what a salesperson does next, see your score","at":"web/src/pages/tryit.ts:279"},
+   {"claim":"Guide moves on when a message is sent","at":"web/src/pages/tryit.ts:235"},
+   {"claim":"Guide moves on when any lead is claimed","at":"web/src/pages/salesperson.ts:17"},
+   {"claim":"Guide moves on when an owned lead records a contact, note or outcome","at":"web/src/pages/salesperson.ts:50"},
+   {"claim":"It moves itself only from the furthest step reached","at":"web/src/pages/guide.ts:99"},
+   {"claim":"Start over on the last step replays the guide","at":"web/src/pages/guide.ts:91"},
+   {"claim":"Step is kept in the browser per demo, new demo starts at step 1","at":"web/src/pages/guide.ts:43"},
+   {"claim":"Step text lives in tryit.ts and names no industry","at":"web/src/pages/tryit.ts:279"},
+   {"claim":"Once the visitor is North's salesperson on North's pool the claim step shows only its text; elsewhere it links to the pool","at":"web/src/pages/salesperson.ts:83"}]},
+  {"path":"README.md","claims":[
+   {"claim":"The guide moves on by itself as the visitor goes","at":"web/src/pages/guide.ts:96"},
+   {"claim":"Steps are send in leads, claim, what a salesperson does next, score","at":"web/src/pages/tryit.ts:279"}]},
+  {"path":"DESIGN.md","claims":[
+   {"claim":"Head row with Step N of 4 and Back and Next over a dashed rule","at":"web/src/styles/app.css:1639"},
+   {"claim":"Card has a 2px ink frame","at":"web/src/styles/app.css:487"}]}]},
+{"behavior":"What happened shows only the newest message with See all (n); Rush hour, Write your own and Scorecard open on demand; rush cards hide while a run sends; step 1 holds the senders; scorecard opens in the guide on step 4",
+ "files":["web/src/pages/rushhour.ts","web/src/styles/app.css"],
+ "docs":[
+  {"path":"docs/board.md","claims":[
+   {"claim":"What happened shows the newest message; See all opens the full list","at":"web/src/pages/tryit.ts:212"},
+   {"claim":"On step 1 the three ways to send sit in the guide card","at":"web/src/pages/tryit.ts:313"},
+   {"claim":"Rush hour and the contact form close each other","at":"web/src/pages/tryit.ts:331"},
+   {"claim":"While a run sends the cards are hidden and progress and Stop show","at":"web/src/pages/rushhour.ts:202"},
+   {"claim":"The scorecard sits in the guide on the last step","at":"web/src/pages/tryit.ts:301"}]},
+  {"path":"README.md","claims":[
+   {"claim":"The panel shows the newest message with See all for the rest","at":"web/src/pages/tryit.ts:212"}]},
+  {"path":"DESIGN.md","claims":[
+   {"claim":"Full trail, Rush hour cards, contact form and scorecard stay closed until pressed","at":"web/src/pages/tryit.ts:214"}]}]}
+]}

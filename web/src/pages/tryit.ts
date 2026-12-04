@@ -1,5 +1,6 @@
-// The private demo's side panel: a made-up site's contact form, a sample lead, and what
-// happened to each message the visitor sent. The CRM preview sits on a lead's own page.
+// The private demo's side panel: a guide that shows one step at a time, the latest thing that
+// happened to the visitor's messages, and the ways to send more, each opened on demand. The
+// CRM preview sits on a lead's own page.
 
 import { api, ApiError, MODEL_LIMIT, sandbox, session, type CrmRecord, type TrailRow } from "../api";
 import { announce, h, link, remember } from "../dom";
@@ -7,6 +8,7 @@ import { shortTime } from "../format";
 import { categoryLabel } from "../labels";
 import { poll, staleLine } from "../poller";
 import samples from "../samples.json";
+import { demoDid, guide, type GuideStep } from "./guide";
 import { rushHour } from "./rushhour";
 import { playPrompt } from "./salesperson";
 import { scorecardStrip } from "./scorecard";
@@ -137,6 +139,7 @@ function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement
     "form",
     { class: "panel contact", attrs: { "aria-labelledby": "contact-title" } },
     h("h3", { text: "Contact us", attrs: { id: "contact-title" } }),
+    h("p", { class: "muted sm", text: "The form of a made-up Larkspur Realty site." }),
     field("contact-name", "Name", name),
     field("contact-email", "Email", email),
     field("contact-phone", "Phone", phone),
@@ -172,25 +175,49 @@ function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement
   return form;
 }
 
+/** The newest message in a line or two: who sent it and where it went. */
+function latestItem(row: TrailRow): HTMLElement[] {
+  const what = row.read_by === null ? "Waiting to be read." : whereLine(row) || readLine(row);
+  const open = openLine(row);
+  return [
+    h("p", { class: "who", text: who(row) }),
+    h("p", { class: "latest-what" }, what, open ? " " : null, open),
+  ];
+}
+
+// Which parts of the panel are open. They live here, not in the panel, so they stay as the
+// visitor left them when a new page draws the panel again.
+let writing = false;
+let scoreOpen = false;
+let allOpen = false;
+
+function toggle(text: string, controls: string): HTMLButtonElement {
+  return h("button", { class: "btn secondary", text, attrs: { type: "button", "aria-controls": controls, "aria-expanded": "false" } });
+}
+
 export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () => void } {
-  const list = h("ol", { class: "list-plain trail", attrs: { "aria-label": "Your messages" } });
-  const empty = h("p", { class: "muted", text: "Nothing sent yet." });
+  const list = h("ol", { class: "list-plain trail", attrs: { id: "trail-all", "aria-label": "Your messages" } });
+  const latest = h("div", { class: "latest" }, h("p", { class: "muted", text: "Nothing sent yet." }));
+  const seeAll = h("button", { class: "see-all", attrs: { type: "button", "aria-controls": "trail-all", "aria-expanded": "false" } });
   const stale = staleLine();
   let rows: TrailRow[] = [];
   let quick = 0;
   let tries = 0;
   let stopped = false;
 
-  const draw = (): void => {
+  const drawTrail = (): void => {
     const counts = repeats();
-    empty.hidden = rows.length > 0;
-    list.hidden = rows.length === 0;
+    if (rows.length) latest.replaceChildren(...latestItem(rows[0]));
+    seeAll.hidden = rows.length === 0;
+    seeAll.textContent = allOpen ? "Hide" : `See all (${rows.length})`;
+    seeAll.setAttribute("aria-expanded", String(allOpen));
+    list.hidden = !allOpen || rows.length === 0;
     list.replaceChildren(...rows.map((row) => trailItem(row, counts[row.id] ?? 0)));
   };
   const load = async (): Promise<void> => {
     rows = await api<TrailRow[]>("GET", "/sandbox/messages");
     if (stopped) return;
-    draw();
+    drawTrail();
   };
   const poller = poll(load, stale);
   const watchWaiting = (): void => {
@@ -205,13 +232,22 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
     if (repeat) noteRepeat(id);
     tries = 0;
     void poller.now().then(watchWaiting);
+    demoDid("sent");
   };
   const sent = (id: string, repeat: boolean): void => {
     arrived(id, repeat);
-    announce(repeat ? "Sent again. It was a duplicate, so nothing new was stored." : "Sent. See what happened to it below.");
+    announce(repeat ? "Sent again. It was a duplicate, so nothing new was stored." : "Sent. See what happened to it in the panel.");
   };
+  seeAll.addEventListener("click", () => {
+    allOpen = !allOpen;
+    drawTrail();
+  });
+
   const rush = rushHour(arrived);
   const scorecard = scorecardStrip();
+  const play = playPrompt(reset);
+  const form = contactForm(sent);
+  form.id = "contact-form";
 
   const sample = h("button", { class: "btn secondary", text: "Send a sample lead", attrs: { type: "button" } });
   const sampleError = h("p", { class: "danger-text", attrs: { role: "alert" } });
@@ -231,28 +267,100 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
         sample.disabled = false;
       });
   });
+  const write = toggle("Write your own", "contact-form");
+  const scoreKey = toggle("Scorecard", "scorecard");
+  scorecard.element.id = "scorecard";
+  const senders = h("div", { class: "line" }, rush.button, sample, write);
+  const tools = h("div", { class: "line tools" });
+  const opened = h("div", { class: "opened" });
+  const onLeadPage = window.location.pathname.startsWith("/leads/");
+  let step = 0;
+
+  const steps: GuideStep[] = [
+    {
+      title: "Send in leads",
+      line: "Send a rush of up to 15, or just one. Both replay recorded messages at no cost.",
+      doneBy: "sent",
+      body: () => [senders, sampleError],
+    },
+    {
+      title: "Claim one before it goes late",
+      line: "The first to press Claim owns the lead. Unclaimed leads turn Late at 1.5 minutes.",
+      doneBy: "claimed",
+      body: () => [play],
+    },
+    {
+      title: "Do what a salesperson does next",
+      line: "Log a contact, note what they want, then set the outcome.",
+      doneBy: "followed-up",
+      body: () => [onLeadPage ? h("p", { class: "muted sm", text: "Use the steps on this lead." }) : link("/mine", "Open My leads")],
+    },
+    {
+      title: "See your score",
+      line: "How fast you claimed, beside a scripted day with no shared queue.",
+      body: () => [scorecard.element],
+    },
+  ];
+
+  const place = (): void => {
+    const last = step === steps.length - 1;
+    rush.button.classList.toggle("primary", step === 0);
+    rush.button.classList.toggle("secondary", step !== 0);
+    write.setAttribute("aria-expanded", String(writing));
+    scoreKey.setAttribute("aria-expanded", String(scoreOpen));
+    scoreKey.hidden = last;
+    if (step === 0) {
+      senders.replaceChildren(rush.button, sample, write);
+      tools.replaceChildren(scoreKey);
+    } else {
+      tools.replaceChildren(rush.button, sample, write, scoreKey);
+    }
+    opened.replaceChildren(
+      ...[rush.section, writing ? form : null, step !== 0 ? sampleError : null, scoreOpen && !last ? scorecard.element : null].filter(
+        (node): node is HTMLElement => node !== null,
+      ),
+    );
+  };
+  const flow = guide(steps, (current) => {
+    step = current;
+    place();
+  });
+
+  write.addEventListener("click", () => {
+    writing = !writing;
+    if (writing) rush.close();
+    place();
+    if (writing) form.querySelector<HTMLElement>("input")?.focus();
+  });
+  rush.button.addEventListener("click", () => {
+    if (!writing) return;
+    writing = false;
+    place();
+  });
+  scoreKey.addEventListener("click", () => {
+    scoreOpen = !scoreOpen;
+    place();
+  });
 
   const element = h(
     "aside",
     { class: "tryit", attrs: { "aria-labelledby": "tryit-title" } },
     h("h2", { text: "Try it", attrs: { id: "tryit-title" } }),
-    h("p", {
-      text: "Leads get lost when they land in scattered inboxes and nobody owns the reply. Send one the way a buyer would and watch where it goes.",
-    }),
-    h("div", { class: "line" }, rush.button, sample),
-    h("p", { class: "muted sm", text: "Both send recorded buyer messages. The model's answers replay, at no cost." }),
-    sampleError,
-    rush.section,
-    playPrompt(reset),
-    scorecard.element,
-    h("h3", { text: "What happened to your messages" }),
-    stale,
-    empty,
-    list,
-    h("p", { class: "write-own", text: "Or write your own, on the contact form of a made-up Larkspur Realty site:" }),
-    contactForm(sent),
+    flow.element,
+    h(
+      "section",
+      { class: "happened", attrs: { "aria-labelledby": "happened-title" } },
+      h("h3", { text: "What happened", attrs: { id: "happened-title" } }),
+      stale,
+      latest,
+      seeAll,
+      list,
+    ),
+    tools,
+    opened,
   );
   list.hidden = true;
+  seeAll.hidden = true;
   void poller.now().then(watchWaiting);
   return {
     element,
@@ -262,6 +370,7 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
       poller.stop();
       rush.stop();
       scorecard.stop();
+      flow.stop();
     },
   };
 }

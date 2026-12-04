@@ -4,14 +4,17 @@
 import { sandbox, session, type Lead, type LeadDetail } from "../api";
 import { h, link } from "../dom";
 import { secondsText } from "../format";
+import { demoDid } from "./guide";
 import { switchPersona } from "./sandbox";
 
 // Set when the visitor claims a lead on this page load, so the lead's page can repeat it.
 const results = new Map<string, string>();
 
 /** The claim's speed as a sentence, sorted as the scorecard sorts it, kept for the lead's
- * page. Only a first claim has a time of its own; a later one gets the plain line. */
+ * page. Only a first claim has a time of its own; a later one gets the plain line. Any claim
+ * moves the demo's guide on from its claim step. */
 export function claimed(before: Lead, after: Lead): string {
+  demoDid("claimed");
   const minutes = after.claim_minutes;
   if (before.claimed_at !== null || minutes === null) return "You own this lead now.";
   const name = after.name ?? after.phone ?? after.email ?? "this lead";
@@ -37,12 +40,14 @@ function step(done: boolean, title: string, how: string, extra?: HTMLElement): H
 }
 
 /** For a lead the visitor owns: their claim time, when they claimed it on this visit, and
- * the three things a salesperson does next, each ticked off as the lead records it. */
+ * the three things a salesperson does next, each ticked off as the lead records it. The
+ * first one ticked moves the demo's guide on to the score. */
 export function nextSteps(lead: LeadDetail): HTMLElement | null {
   if (lead.owner?.id !== session()?.user.id || lead.notes === undefined) return null;
   const contacted = (lead.contacts ?? []).length > 0;
   const noted = lead.notes.length > 0;
   const decided = lead.state !== "owned";
+  if (contacted || noted || decided) demoDid("followed-up");
   const toForm = h("button", { class: "btn secondary", text: "Go to the note form", attrs: { type: "button" } });
   toForm.addEventListener("click", () => {
     const field = document.getElementById("note-text");
@@ -65,7 +70,9 @@ export function nextSteps(lead: LeadDetail): HTMLElement | null {
   );
 }
 
-/** The one way into the mode: act as North's salesperson, then claim from North's pool. */
+/** The one way into the mode: act as North's salesperson, then claim from North's pool. The
+ * guide's claim step already says what to do, so a visitor who is the seller on the pool gets
+ * nothing more. */
 export function playPrompt(reset: () => void): HTMLElement | null {
   const demo = sandbox();
   const seller = demo?.cast.find((person) => person.email.startsWith("north.salesperson@"));
@@ -73,25 +80,17 @@ export function playPrompt(reset: () => void): HTMLElement | null {
   if (!demo || !seller || !team) return null;
   const acting = demo.viewer.id === seller.id;
   const onPool = window.location.pathname === "/pool" || window.location.pathname === `/pool/${team}`;
-  let action: HTMLElement;
+  if (acting && onPool) return null;
+  let parts: HTMLElement[];
   if (!acting) {
-    action = h("button", { class: "btn primary", text: "Play the salesperson", attrs: { type: "button" } });
+    const action = h("button", { class: "btn primary", text: "Play the salesperson", attrs: { type: "button" } });
     action.addEventListener("click", () => {
-      (action as HTMLButtonElement).disabled = true;
+      action.disabled = true;
       void switchPersona(seller.id, reset);
     });
-  } else if (!onPool) {
-    action = link(`/pool/${team}`, "Go to the North pool");
+    parts = [h("p", { text: `Act as ${seller.name}.` }), action];
   } else {
-    action = h("p", { class: "muted sm", text: "You're in the North pool now. Claim from the list." });
+    parts = [link(`/pool/${team}`, "Go to the North pool")];
   }
-  return h(
-    "section",
-    { class: "play", attrs: { "aria-labelledby": "play-title" } },
-    h("h3", { text: "Play the salesperson", attrs: { id: "play-title" } }),
-    h("p", {
-      text: `${acting ? "You're" : "Act as"} ${seller.name}. Claim a lead before it goes Late at 1.5 minutes, and see your speed on the scorecard.`,
-    }),
-    action,
-  );
+  return h("section", { class: "play", attrs: { "aria-label": "Play the salesperson" } }, ...parts);
 }

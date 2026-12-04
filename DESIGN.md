@@ -401,6 +401,9 @@ The signature component.
 - Top tabs are Label in Soft Ink; the current one turns to ink with a 4px bar along the top rule. When the bar runs out of room (large default text, a fallback font, a narrow window) the tab row scrolls sideways inside it, a focused tab scrolls fully into view, and Inbox and the account key stay pinned at right. The account key shows as much of the name as fits. Team tabs are stamps that fill with ink when current; the Waiting / Owned switch under them is a tab row. The phone's bottom bar shows icon and short word, the current one in ink with a 4px bar on its top edge.
 - The Inbox count is a square of the text colour with the ground colour reversed out.
 
+### Demo guide
+- The private demo's panel leads with one posted card: paper, 2px ink frame, no shadow. A head row carries "Step 2 of 4" in Label small Faded Print and the Back and Next keys, over a dashed Paper Rule; under it the step's title in App heading, one line of App body, and the step's own keys. Only the current step shows. Everything else in the panel (the full message trail, Rush hour's cards, the contact form, the scorecard) stays closed until pressed, so the board keeps the room.
+
 ### Toast
 - Loose paper with the paper edge and a 2px ink rule on top, at the bottom right (full width above the bottom bar on a phone). One at a time; it never carries an error.
 
