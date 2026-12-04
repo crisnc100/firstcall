@@ -1,0 +1,12 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall: the private demo's Try it panel was overwhelming to follow (Cristian). It becomes a one-step-at-a-time guide so a first-time visitor always knows what to do next, with claiming front and centre.",
+  "mechanism": "web/src/pages/tryit.ts builds a guide card: Step N of 4 (send leads, claim one before it goes late, what a salesperson does next, see your score) with Back and Next; the step text lives in one array in tryit.ts with no industry words. web/src/pages/guide.ts holds the step logic: it advances on its own from the furthest step reached when a message is sent, a lead is claimed, or an owned lead records a contact, note or outcome; Start over replays it; the step is saved in the browser per demo. What happened shows only the newest event with See all (n). Rush hour, Send a sample lead, Write your own and Scorecard each open on demand; on step 1 the ways to send sit in the guide card; the scorecard opens inside the guide on step 4. When the visitor is already North Salesperson on the North pool, step 2 shows only the guide text; otherwise it offers Act as North Salesperson. No server, route or rule changes.",
+  "decisions": "One step at a time was Cristian's choice over tabs or a trim. Back and Next sit at the top of the card because step 4 is long. The guide only auto-advances from the furthest step so replaying a step isn't overridden. Step text is industry-neutral for the coming Pick your business PR.",
+  "readers": "README.md: visitors. docs/board.md: people running the demo. DESIGN.md: designers. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Guided Try it panel", "docs": ["docs/board.md", "README.md", "DESIGN.md"]}
+  ],
+  "untouchable": ["builds/guided-demo/brief.md", "builds/play-salesperson/**", "builds/rush-hour/**", "builds/pr5/**", "builds/pr6a/**", "builds/pr6b/**", "builds/pr6c/**", "docs/build-log.md", "PRODUCT.md"]
+}
