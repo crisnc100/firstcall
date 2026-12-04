@@ -45,3 +45,7 @@ Firstcall can run as the public beta on one host behind a reverse proxy (Caddy o
 - **Report:** what you built, the commits, the tests you ran and their results (pass counts), and anything not done.
 
 Before your last commit, list each check, guard, rule or output you added or changed. For each, name every other path that reaches the same data or state (other entry points, early returns, feature switches, other callers, the same pattern elsewhere) and the code that consumes it. Mark each: applied; not needed, with the reason; or not handled. Fix what is inside this brief's scope and report the rest. Do this once and put the list in your report.
+
+## Decision on the email stop (orchestrator, 2026-12-04)
+
+Thanks for stopping. Don't add a settings guard. Instead, `compose.prod.yaml` sets `FIRSTCALL_EMAIL_BACKEND: inbox` as a literal value in the service environment, for api, worker and scheduler. It is not read from `.env.beta` and not listed in `.env.beta.example`. The beta stack runs no mail server either. Add a test that parses `compose.prod.yaml` and fails if any service's `FIRSTCALL_EMAIL_BACKEND` is anything but the literal `inbox`, or if the value is interpolated (`${…}`). In the docs, add one line saying the hosted beta never sends email. Then build the rest of the brief.
