@@ -18,7 +18,7 @@ from starlette.requests import ClientDisconnect
 
 from firstcall.board import dashboard
 from firstcall.board.accounts import viewer
-from firstcall.board.leads import visible
+from firstcall.board.leads import team_thresholds, visible
 from firstcall.board.tray import may_see_tray
 from firstcall.core.access import Viewer
 from firstcall.core.clock import Clock
@@ -135,6 +135,46 @@ def _selected(db: Session, scope: SandboxViewer) -> Viewer | None:
     return None if user is None else viewer(db, user)
 
 
+def _claim_speed(db: Session, org_id: uuid.UUID) -> dict[str, Any]:
+    """Every first claim in the demo, all of them the visitor's own. A claim is on time when
+    it came before the lead's team would show it as Late, counting from arrival as time to
+    claim does."""
+    rows = db.execute(
+        select(Lead.claim_minutes, Team)
+        .join(Team, Team.id == Lead.team_id)
+        .where(
+            Lead.org_id == org_id,
+            Lead.deleted_at.is_(None),
+            Lead.claim_minutes.is_not(None),
+        )
+    ).all()
+    times: list[float] = []
+    on_time = late = very_late = 0
+    for minutes, team in rows:
+        if minutes is None:
+            continue
+        times.append(float(minutes))
+        # A claim needs a team, and leads never move back to Unassigned, so a claimed lead
+        # always has one; a team config that does not read leaves the claim unsorted.
+        try:
+            late_at, very_late_at = team_thresholds(team)
+        except (ValueError, KeyError, TypeError):
+            continue
+        if minutes >= very_late_at:
+            very_late += 1
+        elif minutes >= late_at:
+            late += 1
+        else:
+            on_time += 1
+    return {
+        "count": len(times),
+        "fastest_minutes": min(times, default=None),
+        "on_time": on_time,
+        "late": late,
+        "very_late": very_late,
+    }
+
+
 def sandbox_router(
     sessions: sessionmaker[Any],
     clock: Clock,
@@ -212,6 +252,7 @@ def sandbox_router(
                     Lead.team_id.is_not(None),
                 )
             ).one()
+            claims = _claim_speed(db, scope.org_id)
         return {
             "leads": metrics["leads"],
             "claim_median_minutes": metrics["speed"]["claim"]["wall"]["median"],
@@ -219,6 +260,7 @@ def sandbox_router(
             "without_owner": waiting,
             "unassigned_waiting": metrics["unclaimed"] - waiting,
             "escalations": metrics["escalations"],
+            "claims": claims,
         }
 
     @router.get("/leads/{lead_id}/crm")
