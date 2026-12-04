@@ -239,8 +239,26 @@ they hold no data, and a link from another site arrives without the SameSite=Str
 of at most 8 KB and stores it into that demo's own form source. The public intake endpoints do
 not work in beta.
 
-**The Try it panel.** Beside the board (under it on a phone) the visitor can send leads in
-three ways, with no CRM to connect:
+**The Try it panel.** It sits beside the board (under it on a phone) and keeps to three
+short parts, so the board stays the main thing on screen:
+
+- **The guide** is one card that shows only the current step, with "Step 2 of 4", **Back**
+  and **Next**. The steps are: send in leads, claim one before it goes late, do what a
+  salesperson does next, and see your score. The guide moves on by itself when the visitor
+  does the step: a message is sent, any lead is claimed, or a lead they own records a
+  contact, a note or an outcome. It moves itself only from the furthest step reached, so a
+  visitor who goes Back to replay a step is not pushed forward again. **Start over** on the
+  last step replays the whole guide. The step is kept in the browser for that demo, so a
+  reload or a switch of person keeps it, and a new demo starts at step 1. The step text
+  lives in `web/src/pages/tryit.ts` and names no industry.
+- **What happened** shows only the newest message in a line or two: who sent it and where
+  it went, with a link to the lead. **See all** opens the full list described below.
+- **The tools** under it (**Rush hour**, **Send a sample lead**, **Write your own** and
+  **Scorecard**) each open only when pressed. On step 1 the three ways to send sit in the
+  guide card itself. Rush hour and the contact form close each other. The scorecard opens on
+  its own at the last step.
+
+The visitor can send leads in three ways, with no CRM to connect:
 
 - **Rush hour** shows 29 buyer messages from the seed-11 eval set
   (`web/src/rushhour.json`) as small cards: the buyer's name, the listing, the channel (the
@@ -249,7 +267,8 @@ three ways, with no CRM to connect:
   and **Start rush hour** sends them over about 30 seconds at uneven gaps, byte for byte as
   recorded, like the samples below. The board and the panel refresh a few seconds after each
   one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
-  4, so a pile left alone escalates while the visitor watches. **Stop** cancels the rest. A
+  4, so a pile left alone escalates while the visitor watches. While a run sends, the cards
+are hidden and only its progress and **Stop** show. **Stop** cancels the rest. A
   run keeps going while the visitor opens a lead, and ends if the page reloads. The cap of
   15 a run keeps one run far inside the demo's 200 messages, so the visitor can run it again.
 
@@ -266,7 +285,7 @@ three ways, with no CRM to connect:
   the rules read it alone, and only then the panel shows "Model limit reached. Try again
   tomorrow." A recorded answer spends nothing, so samples still replay after the cap.
 
-**Play the salesperson** is one prompt in the panel. It acts as North's salesperson, the
+**Play the salesperson** is the guide's claim step. It acts as North's salesperson, the
 person a demo starts as; from anyone else its button switches to that person and opens
 North's pool. In a demo the waiting clock on each lead counts to the second (`0:48`), from
 the start of the lead's stay in its pool, which for a new lead is its arrival. The Late and
@@ -278,7 +297,7 @@ visitor owns then shows **What a salesperson does next**: contact the buyer, wri
 they want, and set the outcome. Each step is ticked once the lead records it (a logged
 contact, a note, an outcome other than owned), and each uses the lead page's own controls.
 
-**What happened to your messages** (`GET /api/sandbox/messages`) lists the demo's latest 20
+**What happened**, opened with **See all** (`GET /api/sandbox/messages`), lists the demo's latest 20
 messages: received, read by the model live, by a recorded answer or by the rules alone, the
 fields read, and where it went (a team's pool and why, Unassigned and why, a known buyer's
 lead, or the Not-a-lead tray). Sending the same form again within 10 minutes stores nothing,
