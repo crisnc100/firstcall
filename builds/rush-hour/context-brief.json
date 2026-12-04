@@ -1,0 +1,13 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall: inside a visitor's private demo, Rush hour lets them pick realistic incoming leads and watch them arrive in a burst, and a scorecard shows their demo's numbers beside the scripted 'Without a shared queue' day, so the problem and the fix are felt, not claimed.",
+  "mechanism": "web/src/rushhour.json holds 29 recorded seed-11 website-form messages, byte for byte. web/src/pages/tryit.ts adds a Rush hour button: the visitor ticks up to 15 cards or presses Surprise me; Start sends them through the cookie-scoped POST /api/sandbox/intake over about 30 seconds at uneven gaps; Stop cancels the rest; lists refresh during a run. GET /api/sandbox/scorecard (firstcall/sandbox/routes.py, sandbox-scoped in firstcall/sandbox/access.py) reuses the dashboard report: leads in, median time to first claim, leads that reached a team and have no owner, leads waiting in Unassigned, and escalations. The panel shows rates (share without an owner, escalations per lead) with raw counts underneath, beside the results page's scripted day; both columns use web/src/scripted.ts. Every persona sees the company-wide counts. The 15 cap is in the page; the server keeps its 200 messages per demo and 30 sends per minute per address.",
+  "decisions": "Recorded messages only, so a run costs nothing. Rates, not raw counts, so 13 demo leads compare fairly with the scripted day's 385. Unassigned is left out of 'without an owner' on both sides, matching the results page. No invented industry statistics.",
+  "readers": "README.md: visitors. docs/board.md: people running the demo. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Rush hour in the Try it panel", "docs": ["docs/board.md", "README.md"]},
+    {"behavior": "Demo scorecard and its route", "docs": ["docs/board.md"]}
+  ],
+  "untouchable": ["builds/rush-hour/brief.md", "builds/pr5/**", "builds/pr6a/**", "builds/pr6b/**", "builds/pr6c/**", "docs/build-log.md", "PRODUCT.md"]
+}

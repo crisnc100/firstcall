@@ -1,0 +1,23 @@
+{"rows":[
+{"behavior":"Rush hour in the Try it panel: pick up to 15 recorded messages or Surprise me, Start sends them over about 30 seconds, Stop cancels, lists refresh during a run","files":["web/src/pages/rushhour.ts","web/src/pages/tryit.ts","web/src/rushhour.json","web/src/poller.ts","web/src/styles/app.css"],"docs":[
+{"path":"docs/board.md","claims":[
+{"claim":"The visitor ticks up to 15, or presses Surprise me for a random 10 to 15","at":"web/src/pages/rushhour.ts:116"},
+{"claim":"Start sends them over about 30 seconds at uneven gaps, byte for byte as recorded","at":"web/src/pages/rushhour.ts:62"},
+{"claim":"The board and the panel refresh a few seconds after each one lands","at":"web/src/pages/rushhour.ts:86"},
+{"claim":"Stop cancels the rest","at":"web/src/pages/rushhour.ts:215"},
+{"claim":"A run keeps going while the visitor opens a lead, and ends if the page reloads","at":"web/src/pages/rushhour.ts:43"},
+{"claim":"The cap of 15 a run keeps one run far inside the demo's 200 messages","at":"web/src/pages/rushhour.ts:11"}]},
+{"path":"README.md","claims":[
+{"claim":"A visitor can start Rush hour, pick up to 15 recorded buyer messages and watch them arrive over about 30 seconds","at":"web/src/pages/rushhour.ts:99"}]}]},
+{"behavior":"Demo scorecard route and panel beside the scripted day","files":["firstcall/sandbox/routes.py","firstcall/sandbox/access.py","web/src/pages/scorecard.ts","web/src/api.ts"],"docs":[
+{"path":"docs/board.md","claims":[
+{"claim":"GET /api/sandbox/scorecard counts the whole demo, whoever is selected","at":"firstcall/sandbox/routes.py:201"},
+{"claim":"The route is reachable from a demo","at":"firstcall/sandbox/access.py:90"},
+{"claim":"Leads in Unassigned are listed on their own line","at":"web/src/pages/scorecard.ts:55"},
+{"claim":"Leads without an owner show as a share of leads that reached a team, escalations as a number per lead, each with its raw count beneath","at":"web/src/pages/scorecard.ts:50"}]},
+{"path":"README.md","claims":[
+{"claim":"They can compare their demo's numbers with a scripted day without a shared queue","at":"web/src/pages/scorecard.ts:36"}]}]},
+{"behavior":"Scripted-day measures moved to a shared module used by the results page and the scorecard","files":["web/src/scripted.ts","web/src/front/results.ts"],"docs":[
+{"path":"docs/board.md","claims":[
+{"claim":"The results page's day 'Without a shared queue' is measured the same way","at":"web/src/front/results.ts:5"}]}]}
+]}
