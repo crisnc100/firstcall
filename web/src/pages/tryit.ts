@@ -7,6 +7,8 @@ import { shortTime } from "../format";
 import { categoryLabel } from "../labels";
 import { poll, staleLine } from "../poller";
 import samples from "../samples.json";
+import { rushHour } from "./rushhour";
+import { scorecardStrip } from "./scorecard";
 
 const SAMPLE_KEY = "firstcall.sample";
 const REPEATS_KEY = "firstcall.repeats";
@@ -198,12 +200,17 @@ export function tryItPanel(): { element: HTMLElement; stop: () => void } {
       void poller.now().then(watchWaiting);
     }, WAITING_MS);
   };
-  const sent = (id: string, repeat: boolean): void => {
+  const arrived = (id: string, repeat: boolean): void => {
     if (repeat) noteRepeat(id);
-    announce(repeat ? "Sent again. It was a duplicate, so nothing new was stored." : "Sent. See what happened to it below.");
     tries = 0;
     void poller.now().then(watchWaiting);
   };
+  const sent = (id: string, repeat: boolean): void => {
+    arrived(id, repeat);
+    announce(repeat ? "Sent again. It was a duplicate, so nothing new was stored." : "Sent. See what happened to it below.");
+  };
+  const rush = rushHour(arrived);
+  const scorecard = scorecardStrip();
 
   const sample = h("button", { class: "btn secondary", text: "Send a sample lead", attrs: { type: "button" } });
   const sampleError = h("p", { class: "danger-text", attrs: { role: "alert" } });
@@ -231,9 +238,11 @@ export function tryItPanel(): { element: HTMLElement; stop: () => void } {
     h("p", {
       text: "Leads get lost when they land in scattered inboxes and nobody owns the reply. Send one the way a buyer would and watch where it goes.",
     }),
-    h("div", { class: "line" }, sample),
-    h("p", { class: "muted sm", text: "A recorded buyer message. The model's answer replays, at no cost." }),
+    h("div", { class: "line" }, rush.button, sample),
+    h("p", { class: "muted sm", text: "Both send recorded buyer messages. The model's answers replay, at no cost." }),
     sampleError,
+    rush.section,
+    scorecard.element,
     h("h3", { text: "What happened to your messages" }),
     stale,
     empty,
@@ -249,6 +258,8 @@ export function tryItPanel(): { element: HTMLElement; stop: () => void } {
       stopped = true;
       window.clearTimeout(quick);
       poller.stop();
+      rush.stop();
+      scorecard.stop();
     },
   };
 }

@@ -1654,3 +1654,87 @@ tr.inactive th {
     padding: 0 16px 160px;
   }
 }
+
+/* Rush hour's cards: a paper strip of buyers to tick, short enough to scan beside the board. */
+.rush > p:first-child {
+  margin: var(--s4) 0 var(--s3);
+}
+.rush .line {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.rush-cards {
+  max-height: 420px;
+  overflow-y: auto;
+  margin-top: var(--s3);
+}
+.rush-cards li {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.rush-cards input {
+  margin-top: 3px;
+  flex: none;
+}
+.rush-cards label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--s2);
+  min-width: 0;
+  flex: 1;
+  font-weight: 400;
+  cursor: pointer;
+}
+.rush-cards .rush-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.rush-cards .badge[hidden] {
+  display: none;
+}
+.rush-cards .print,
+.rush-cards .rush-snippet {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rush-cards .print {
+  font-family: var(--face-print);
+  font-size: 0.8125rem;
+  font-stretch: 87.5%;
+  color: var(--paper-ink-soft);
+}
+.rush-cards .rush-snippet {
+  color: var(--paper-ink-soft);
+}
+
+/* The scorecard: the visitor's own numbers beside the scripted day, which sits on pale steel
+   as the results page sets it apart. */
+.scorecard table {
+  table-layout: fixed;
+  background: var(--paper);
+}
+.scorecard :is(th, td) {
+  padding: var(--s2);
+  font-size: 0.875rem;
+  vertical-align: top;
+}
+.scorecard thead th:first-child {
+  width: 38%;
+}
+.scorecard td,
+.scorecard td:last-child {
+  width: auto;
+  white-space: normal;
+  font-family: var(--face-label);
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.scorecard tr > :last-child {
+  background: var(--steel-light);
+}
+.scorecard p {
+  margin: var(--s2) 0 0;
+}
