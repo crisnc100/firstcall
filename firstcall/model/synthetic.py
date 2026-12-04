@@ -65,12 +65,15 @@ class SyntheticIndex:
         transcripts: Path = VOICE_TRANSCRIPTS,
         voice_manifest: Path = VOICE_MANIFEST,
     ) -> SyntheticIndex:
-        """Every message body and clean twin of every committed seed, every note script, the
-        fixed unit notes, and each transcript of its own clip in the voice manifest."""
+        """Every message body and clean twin of every committed seed, every industry pack's
+        made-up messages, every note script, the fixed unit notes, and each transcript of its
+        own clip in the voice manifest."""
         hashes: set[str] = set()
         for folder in sorted(root.glob("seed-*")):
             for name in ("messages.jsonl", TWINS):
                 hashes |= _hashes(folder / name, "body")
+        for folder in sorted((root / "industries").glob("*")):
+            hashes |= _hashes(folder / "messages.jsonl", "body")
         for folder in sorted((root / "notes").glob("seed-*")):
             hashes |= _hashes(folder / "scripts.jsonl", "text")
         hashes |= _hashes(root / UNIT_NOTES, "text")

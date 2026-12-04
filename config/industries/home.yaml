@@ -1,0 +1,6 @@
+# The original demo company. Its world is config/demo.yaml, read unchanged: a recorded answer is
+# keyed by the item and team lists, so any edit there would make the seed-11 recordings miss.
+order: 1
+label: Home builder
+vocabulary: {item: listing, items: listings, person: buyer}
+world: ../demo.yaml

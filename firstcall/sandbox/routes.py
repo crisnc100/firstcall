@@ -22,7 +22,7 @@ from firstcall.board.leads import team_thresholds, visible
 from firstcall.board.tray import may_see_tray
 from firstcall.core.access import Viewer
 from firstcall.core.clock import Clock
-from firstcall.corpus.world import load_world
+from firstcall.corpus.industries import DEFAULT_INDUSTRY, load_industries
 from firstcall.db import (
     WORKING_STATUSES,
     Lead,
@@ -71,6 +71,8 @@ def _status(db: Session, row: SandboxSession) -> dict[str, Any]:
     ]
     teams = db.scalars(select(Team).where(Team.org_id == row.org_id).order_by(Team.name))
     return {
+        "industry": row.industry,
+        "vocabulary": load_industries()[row.industry].vocabulary,
         "cast": people,
         "viewer": next(person for person in people if person["id"] == str(row.user_id)),
         "expires_at": expires_at(row).isoformat(),
@@ -184,11 +186,18 @@ def sandbox_router(
     per_source: RateLimiter,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/sandbox")
-    world = load_world()
+    packs = load_industries()
     creation = RateLimiter(10, monotonic, window=3600)
 
     @router.post("")
-    def start(request: Request, response: Response) -> dict[str, Any]:
+    def start(
+        request: Request, response: Response, industry: str = DEFAULT_INDUSTRY
+    ) -> dict[str, Any]:
+        # A live demo is returned as it is, whatever was asked: switching business is a
+        # delete first, so a stray second start never wipes the visitor's demo.
+        pack = packs.get(industry)
+        if pack is None:
+            raise HTTPException(400, "unknown industry")
         address = client_ip(request)
         token = None
         try:
@@ -196,7 +205,7 @@ def sandbox_router(
                 now = clock.now()
                 row = find_live(db, request.cookies.get(COOKIE), clock)
                 if row is None:
-                    row, token = create(db, world, now, lambda: creation.allow(address))
+                    row, token = create(db, pack, now, lambda: creation.allow(address))
                 result = _status(db, row)
         except CreationRefusedError as denied:
             raise HTTPException(denied.status, denied.detail) from denied

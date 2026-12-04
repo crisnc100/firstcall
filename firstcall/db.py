@@ -363,6 +363,8 @@ class SandboxSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_reads: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    # The pack in config/industries the demo was seeded from.
+    industry: Mapped[str] = mapped_column(String(32), server_default="home")
 
 
 def outside_sandboxes(org_id: Any) -> Any:

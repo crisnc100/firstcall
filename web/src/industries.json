@@ -1,0 +1,4 @@
+[
+  { "slug": "home", "label": "Home builder", "blurb": "New-home communities, with a sales team for each region." },
+  { "slug": "saas", "label": "Software (SaaS)", "blurb": "Software products and plans, with a sales team for each kind of customer." }
+]

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from firstcall.board.accounts import create_user, hash_token
 from firstcall.core.clock import Clock
-from firstcall.corpus.world import World
+from firstcall.corpus.industries import Industry
 from firstcall.db import Membership, Org, SandboxSession, Team
 from firstcall.locks import lock_all
 from firstcall.seed import seed_company
@@ -67,7 +67,7 @@ def find_live(
 
 
 def create(
-    db: Session, world: World, now: datetime, allow_address: Callable[[], bool]
+    db: Session, industry: Industry, now: datetime, allow_address: Callable[[], bool]
 ) -> tuple[SandboxSession, str]:
     # A single lock covers only admission, so two API processes cannot take the last slot.
     lock_all(db, [("sandbox-creation",)])
@@ -76,11 +76,14 @@ def create(
         raise CreationRefusedError(503, "The demo is busy. Try again shortly.")
     if not allow_address():
         raise CreationRefusedError(429, "Too many new demos from this address. Try again later.")
+    world = industry.world
     org_id = uuid.uuid4()
     org = Org(id=org_id, slug=org_id.hex, name=world.raw["org"]["name"], demo_timing=True)
     db.add(org)
     db.flush()
     seed_company(db, org, world, sandbox=True)
+    # The visitor starts as the salesperson of the pack's first team, which its samples fill.
+    first_team = world.teams[0]["slug"]
     selected = None
     for team in db.scalars(select(Team).where(Team.org_id == org_id).order_by(Team.slug)):
         for role, label in (("salesperson", "Salesperson"), ("team_lead", "Team lead")):
@@ -88,13 +91,17 @@ def create(
                 db, org_id, f"{team.slug}.{role}@demo.example", f"{team.name} {label}"
             )
             db.add(Membership(org_id=org_id, user_id=user.id, team_id=team.id, role=role))
-            if team.slug == "north" and role == "salesperson":
+            if team.slug == first_team and role == "salesperson":
                 selected = user.id
     create_user(db, org_id, "admin@demo.example", "Admin", ["admin"])
     assert selected is not None
     token = secrets.token_urlsafe(32)
     row = SandboxSession(
-        org_id=org_id, user_id=selected, token_hash=hash_token(token), created_at=now
+        org_id=org_id,
+        user_id=selected,
+        token_hash=hash_token(token),
+        created_at=now,
+        industry=industry.slug,
     )
     db.add(row)
     return row, token

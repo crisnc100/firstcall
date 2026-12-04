@@ -266,6 +266,35 @@ def eval_command(
         typer.echo(f"wrote {path}")
 
 
+MAX_INDUSTRY_BUDGET = 0.25
+
+
+@app.command("record-industry")
+def record_industry_command(
+    industry: str = typer.Option(..., help="A pack in config/industries, e.g. saas"),
+    budget: float = typer.Option(0.10, help="Most this run may spend, in US dollars (<= $0.25)"),
+    model: str = typer.Option("claude-haiku-5-5", help="The model the beta reads with"),
+) -> None:
+    """Record the model's answer to every made-up message of an industry pack, so the demo's
+    cards for it replay at no cost. It spends money: the key comes from FIRSTCALL_MODEL_KEY;
+    load it from .env with `set -a; . ./.env; set +a`. A rerun pays only for what is missing."""
+    from decimal import Decimal
+
+    from firstcall.corpus.industries import load_industries
+    from firstcall.evaluation.model_eval import ModelRun, record_industry
+    from firstcall.settings import Settings
+
+    if industry not in load_industries():
+        raise typer.BadParameter(f"no pack named {industry} in config/industries")
+    if budget > MAX_INDUSTRY_BUDGET:
+        raise typer.BadParameter(f"--budget is at most ${MAX_INDUSTRY_BUDGET:.2f} for one pack")
+    run = ModelRun(
+        mode="record", model=model, budget_usd=Decimal(str(budget)), key=_paid_key("record")
+    )
+    spent = record_industry(industry, Settings().database_url, run)
+    typer.echo(f"recorded {industry}: ${spent:.4f} spent of ${budget:.2f}")
+
+
 @app.command("eval-notes")
 def eval_notes_command(
     seed: int = typer.Option(7, help="7 (tune) or 11 (held out, once, frozen prompt)"),
