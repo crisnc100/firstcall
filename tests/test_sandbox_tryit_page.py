@@ -120,3 +120,23 @@ def test_sample_form_trail_and_crm_preview(
         expect(page.get_by_role("list", name="Activities")).to_contain_text("Lead created")
     finally:
         context.close()
+
+
+def test_guide_next_and_back_on_a_fresh_demo(browser: Browser, beta_url: str) -> None:
+    context = browser.new_context(base_url=beta_url, ignore_https_errors=True)
+    try:
+        page = context.new_page()
+        page.goto("/signin")
+        page.get_by_role("button", name="Try the demo").click()
+        expect(page).to_have_url(f"{beta_url}/pool")
+        guide = page.get_by_role("region", name="Guide")
+        expect(guide).to_contain_text("Step 1 of 4")
+        expect(guide.get_by_role("button", name="Back")).to_be_disabled()
+        guide.get_by_role("button", name="Next").click()
+        expect(guide).to_contain_text("Step 2 of 4")
+        expect(guide.get_by_role("heading", name="Claim one before it goes late")).to_be_focused()
+        guide.get_by_role("button", name="Back").click()
+        expect(guide).to_contain_text("Step 1 of 4")
+        expect(guide.get_by_role("button", name="Rush hour")).to_be_visible()
+    finally:
+        context.close()

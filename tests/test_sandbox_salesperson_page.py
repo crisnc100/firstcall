@@ -83,6 +83,7 @@ def test_play_the_salesperson_claims_and_scores(
         sample = panel.get_by_role("button", name="Send a sample lead")
         sample.click()
         expect(guide).to_contain_text("Step 2 of 4")
+        expect(sample).to_be_enabled()
         expect(play).to_contain_text("Act as North Salesperson.")
         play.get_by_role("button", name="Play the salesperson").click()
         expect(page.get_by_role("button", name="North Salesperson")).to_be_visible()
@@ -151,6 +152,8 @@ def test_play_the_salesperson_claims_and_scores(
         expect(speed(panel, "On time").locator(".raw")).to_have_text("1 late")
         speed_box.scroll_into_view_if_needed()
         shot(panel.locator(".scorecard"), f"{size}-5-your-speed")
+        on_score = page.evaluate("document.documentElement.scrollWidth")
+        assert on_score <= viewport["width"], on_score
 
         guide.get_by_role("button", name="Back").click()
         expect(guide).to_contain_text("Step 3 of 4")
@@ -158,6 +161,10 @@ def test_play_the_salesperson_claims_and_scores(
         expect(guide).to_contain_text("Step 4 of 4")
         guide.get_by_role("button", name="Start over").click()
         expect(guide).to_contain_text("Step 1 of 4")
+        # Start over replays the guide, so a send moves it on by itself again.
+        sample.click()
+        expect(guide).to_contain_text("Step 2 of 4")
+        expect(sample).to_be_enabled()
 
         with sessions() as db:
             assert db.scalar(
