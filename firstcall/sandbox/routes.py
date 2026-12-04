@@ -11,11 +11,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
+from firstcall.board import dashboard
 from firstcall.board.accounts import viewer
 from firstcall.board.leads import visible
 from firstcall.board.tray import may_see_tray
@@ -196,6 +197,29 @@ def sandbox_router(
                 )
                 return [_trail_row(db, row, seen_by) for row in rows]
         raise HTTPException(404, "not found")
+
+    @router.get("/scorecard")
+    def scorecard(request: Request) -> dict[str, Any]:
+        # Counts for the whole demo, whoever is selected: like the message trail, it is all
+        # the one visitor's own traffic, and no lead's details are shown.
+        scope: SandboxViewer = request.state.sandbox
+        with sessions.begin() as db:
+            metrics = dashboard.report(db, scope.org_id)
+            in_team, waiting = db.execute(
+                select(func.count(), func.count().filter(Lead.state == "pool")).where(
+                    Lead.org_id == scope.org_id,
+                    Lead.deleted_at.is_(None),
+                    Lead.team_id.is_not(None),
+                )
+            ).one()
+        return {
+            "leads": metrics["leads"],
+            "claim_median_minutes": metrics["speed"]["claim"]["wall"]["median"],
+            "in_team": in_team,
+            "without_owner": waiting,
+            "unassigned_waiting": metrics["unclaimed"] - waiting,
+            "escalations": metrics["escalations"],
+        }
 
     @router.get("/leads/{lead_id}/crm")
     def crm(request: Request, lead_id: uuid.UUID) -> dict[str, Any]:

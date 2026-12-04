@@ -2,6 +2,7 @@ import "../styles/rail-tokens.css";
 import "./front.css";
 import { dashboardView, type Dashboard } from "../dashboard";
 import { h } from "../dom";
+import { duration, number, unassigned, withoutOwner } from "../scripted";
 import withoutQueue from "./replay-results.json";
 import withFirstcall from "./replay-with-firstcall.json";
 
@@ -11,19 +12,9 @@ const days = [
 ];
 
 type Metrics = Dashboard["metrics"];
-const number = new Intl.NumberFormat("en-US");
-const unassigned = (metrics: Metrics) => metrics.teams.find(({ key }) => key === "")?.leads ?? 0;
-
-function duration(value: number | null): string {
-  if (value === null) return "—";
-  const hours = Math.floor(value / 60);
-  const minutes = number.format(value % 60);
-  return hours ? `${hours} hr ${minutes} min` : `${minutes} min`;
-}
 
 const rows: [string, (metrics: Metrics) => string][] = [
-  ["Leads without an owner", (m) =>
-    `${number.format(m.unclaimed - unassigned(m))} of ${number.format(m.leads - unassigned(m))}`],
+  ["Leads without an owner", withoutOwner],
   ["Median time to claim", (m) => duration(m.speed.claim.wall.median)],
   ["Median time to first contact", (m) => duration(m.speed.contact.wall.median)],
   ["Escalations", (m) => number.format(m.escalations)],

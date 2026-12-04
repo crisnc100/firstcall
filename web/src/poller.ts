@@ -6,6 +6,12 @@ import { shortTime } from "./format";
 import { refreshUnread } from "./shell";
 
 export const EVERY_MS = 15000;
+const running = new Set<() => Promise<void>>();
+
+/** Refresh every list on the page now, for when the page itself just sent something. */
+export function refreshAll(): void {
+  for (const run of running) void run();
+}
 
 export interface Poll {
   stop: () => void;
@@ -46,9 +52,11 @@ export function poll(load: () => Promise<void>, stale: HTMLElement, tick?: () =>
   };
   document.addEventListener("visibilitychange", visibility);
   schedule();
+  running.add(run);
   return {
     stop: () => {
       stopped = true;
+      running.delete(run);
       window.clearInterval(timer);
       window.clearInterval(ticker);
       document.removeEventListener("visibilitychange", visibility);

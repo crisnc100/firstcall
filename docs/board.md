@@ -239,8 +239,19 @@ they hold no data, and a link from another site arrives without the SameSite=Str
 of at most 8 KB and stores it into that demo's own form source. The public intake endpoints do
 not work in beta.
 
-**The Try it panel.** Beside the board (under it on a phone) the visitor can send a lead in
-two ways, with no CRM to connect:
+**The Try it panel.** Beside the board (under it on a phone) the visitor can send leads in
+three ways, with no CRM to connect:
+
+- **Rush hour** shows 29 buyer messages from the seed-11 eval set
+  (`web/src/rushhour.json`) as small cards: the buyer's name, the listing, the channel (the
+  website form, the only way into a demo) and the message. They mix listings, some with none
+  named (those go to Unassigned), buyers who write twice and one spam message. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
+  and **Start rush hour** sends them over about 30 seconds at uneven gaps, byte for byte as
+  recorded, like the samples below. The board and the panel refresh a few seconds after each
+  one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
+  4, so a pile left alone escalates while the visitor watches. **Stop** cancels the rest. A
+  run keeps going while the visitor opens a lead, and ends if the page reloads. The cap of
+  15 a run keeps one run far inside the demo's 200 messages, so the visitor can run it again.
 
 - **Send a sample lead** sends one of a few buyer messages from the seed-11 eval set
   (`web/src/samples.json`), byte for byte. The first ones go to North, so the persona a demo
@@ -262,6 +273,15 @@ lead, or the Not-a-lead tray). Sending the same form again within 10 minutes sto
 so the panel says it was a duplicate. Every person in a demo is the same visitor, so every
 message is listed whoever is selected. What was read from a message, and the link to its lead,
 show only to a person the board lets see that lead or the tray.
+
+**Your demo's scorecard** (`GET /api/sandbox/scorecard`) counts the whole demo, whoever is
+selected: leads in, the median time from arrival to first claim, leads that reached a team and
+still have no owner, and escalations (each time a lead went late or very late). Leads in
+Unassigned are listed on their own line. Beside it, labelled as scripted, is the results
+page's day "Without a shared queue" (`web/src/front/replay-results.json`), measured the same
+way. A demo holds a handful of leads and the scripted day 385, so leads without an owner show
+as a share of the leads that reached a team, and escalations as a number per lead, each with
+its raw count beneath. No other figures appear.
 
 **What your CRM would receive** sits on a lead's page. It is built from the lead's events
 (`GET /api/sandbox/leads/{lead_id}/crm`): the contact, the deal stage, the listing, team and

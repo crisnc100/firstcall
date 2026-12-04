@@ -168,6 +168,17 @@ export interface CrmRecord {
   activities: { type: string; at: string; by?: string; [detail: string]: unknown }[];
 }
 
+/** The visitor's own demo in numbers, counted across the whole demo whoever is selected. */
+export interface Scorecard {
+  leads: number;
+  claim_median_minutes: number | null;
+  /** Leads that reached a team, and how many of those still wait in a pool. */
+  in_team: number;
+  without_owner: number;
+  unassigned_waiting: number;
+  escalations: number;
+}
+
 export const beta = document.documentElement.hasAttribute("data-beta");
 export const MODEL_LIMIT = "Model limit reached. Try again tomorrow.";
 let demo: Sandbox | null = null;
