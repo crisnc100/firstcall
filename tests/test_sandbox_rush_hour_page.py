@@ -63,6 +63,13 @@ def test_rush_hour_fills_the_board_and_the_scorecard(
         expect(own(panel, "Median time to first claim")).to_have_text("No claims yet")
         scripted = panel.get_by_role("row", name=re.compile("^Leads in")).locator("td").last
         expect(scripted).to_have_text("385")
+        # The scripted day as rates: 56 of 255 team leads unowned, 723 escalations on 385.
+        reference = panel.get_by_role("row", name=re.compile("^Without an owner")).locator("td")
+        expect(reference.last.locator(".figure")).to_have_text("22%")
+        expect(reference.last.locator(".raw")).to_have_text("56 of 255")
+        per_lead = panel.get_by_role("row", name=re.compile("^Escalations per lead")).locator("td")
+        expect(per_lead.last.locator(".figure")).to_have_text("1.9")
+        expect(per_lead.first.locator(".figure")).to_have_text("—")
         expect(
             panel.get_by_role("columnheader", name="Without a shared queue (scripted)")
         ).to_be_visible()
@@ -100,7 +107,9 @@ def test_rush_hour_fills_the_board_and_the_scorecard(
         expect(pool.get_by_text("Danielle Lynch")).to_be_visible()
         expect(pool.get_by_text("Luke Kent")).to_be_visible()
         expect(own(panel, "Leads in")).to_have_text("4")
-        expect(own(panel, "Without an owner")).to_have_text("3 of 3")
+        owner = own(panel, "Without an owner")
+        expect(owner.locator(".figure")).to_have_text("100%")
+        expect(owner.locator(".raw")).to_have_text("3 of 3")
         expect(panel.get_by_text("Plus 1 in Unassigned")).to_be_visible()
         expect(rush.get_by_text("Sent", exact=True).filter(visible=True)).to_have_count(4)
 
@@ -109,7 +118,9 @@ def test_rush_hour_fills_the_board_and_the_scorecard(
             org = db.scalar(select(SandboxSession.org_id))
         escalate(sessions, clock, org_id=org)
         page.clock.run_for(POLL_MS)
-        expect(own(panel, "Escalations (late or very late)")).to_have_text("7")
+        escalations = own(panel, "Escalations per lead")
+        expect(escalations.locator(".figure")).to_have_text("1.8")
+        expect(escalations.locator(".raw")).to_have_text("7 in all")
 
         tick(rush, "Andrea Tate", "Kelly Daniel", "Gloria Morris")
         rush.get_by_role("button", name="Start rush hour").click()
