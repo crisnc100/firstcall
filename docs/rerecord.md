@@ -52,6 +52,10 @@ uv run firstcall eval --seed 13 --mode record --budget 2 --date YYYY-MM-DD
 Delete the old report files for a seed when you record it again, so CI checks only the new
 ones, and commit the recordings with the reports.
 
+The hosted beta image holds only the two message and note recording files named above;
+`.dockerignore` lists them one by one. A recording file with a new name must be added there, or
+the beta will not replay it.
+
 ## What it costs
 
 Each call is about 1,800 prompt tokens (the schema is counted) and 80 completion tokens, about

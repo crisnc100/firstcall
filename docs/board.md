@@ -162,6 +162,9 @@ go: `inbox` (the default) keeps them in the app's Inbox page, and `smtp` sends t
 `FIRSTCALL_SMTP_HOST` and `FIRSTCALL_SMTP_PORT`. The Inbox page shows only the plain-text
 body, and its links to leads come from the server, never from the text.
 
+The hosted beta fixes `FIRSTCALL_EMAIL_BACKEND` to `inbox` in every service, so it never
+sends email. It runs no mail server.
+
 **Checked again at send time.** Right before a push or a digest goes out, each alert is
 checked against the person's access now: they must still be active and still able to see
 the lead. Someone who leaves a team loses the pending alerts for that team's leads they can
@@ -201,6 +204,12 @@ only web origin that may change anything in the demo.
 
 With `FIRSTCALL_ENV=beta` the app serves one thing: a private demo for each visitor. There is
 no sign-in, no invite code and no way into a real company.
+
+**Startup checks.** In beta the api refuses to start unless `FIRSTCALL_TRUST_PROXY` is on and
+`FIRSTCALL_TRUSTED_HOPS` is at least 1, because visitors are counted by the address the
+reverse proxy forwards. Any process refuses to start in beta when the model is live and
+`FIRSTCALL_MODEL_KEY` is empty, unless `FIRSTCALL_MODEL_OFF` is set. The runbook is in the
+README's "Run the hosted beta".
 
 **Starting.** The start screen's **Try the demo** button posts to `POST /api/sandbox`. That
 builds a new company from `config/demo.yaml` with demo timing and an empty board, plus a
