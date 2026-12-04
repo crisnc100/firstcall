@@ -18,7 +18,9 @@ WhisperSize = Literal["tiny.en", "base.en", "small.en"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="FIRSTCALL_", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="FIRSTCALL_", extra="ignore", hide_input_in_errors=True
+    )
 
     env: Literal["local", "test", "beta"] = "local"
     database_url: str = LOCAL_DATABASE_URL
@@ -95,7 +97,7 @@ class Settings(BaseSettings):
         return f"https://{authority}"
 
     @model_validator(mode="after")
-    def _no_failpoints_in_beta(self) -> Settings:
+    def _validate_beta(self) -> Settings:
         if self.env == "beta" and self.failpoint:
             raise ValueError("FIRSTCALL_FAILPOINT is refused when FIRSTCALL_ENV=beta")
         if self.env == "beta" and self.push_allow_http:
@@ -107,4 +109,10 @@ class Settings(BaseSettings):
                     "set FIRSTCALL_BASE_URL to the board's public HTTPS address in beta"
                 )
             _ = url.port
+            if (
+                self.model_mode == "live"
+                and not self.model_off
+                and not self.model_key.get_secret_value().strip()
+            ):
+                raise ValueError("set FIRSTCALL_MODEL_KEY for the live model in beta")
         return self

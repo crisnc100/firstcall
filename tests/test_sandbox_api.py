@@ -56,7 +56,7 @@ NOT_FOUND = {"detail": "not found"}
 
 
 def settings(**kwargs: Any) -> Settings:
-    return Settings(env="beta", base_url=ORIGIN, **kwargs)
+    return Settings(env="beta", base_url=ORIGIN, trust_proxy=True, **kwargs)
 
 
 def client(app: FastAPI) -> TestClient:

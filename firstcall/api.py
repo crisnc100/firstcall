@@ -43,6 +43,11 @@ def create_app(
     monotonic: Any = time.monotonic,
 ) -> FastAPI:
     settings = settings or Settings()
+    if settings.env == "beta":
+        if not settings.trust_proxy:
+            raise ValueError("enable FIRSTCALL_TRUST_PROXY for the beta reverse proxy")
+        if settings.trusted_hops < 1:
+            raise ValueError("set FIRSTCALL_TRUSTED_HOPS to the number of beta reverse proxies")
     sessions = sessions or make_sessions(make_engine(settings.database_url))
     clock = clock or SystemClock()
     app = FastAPI(title="Firstcall", docs_url=None, redoc_url=None, openapi_url=None)

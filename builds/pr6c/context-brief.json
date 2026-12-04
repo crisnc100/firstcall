@@ -1,0 +1,14 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall PR 6c: the repo files to run the public beta on one host behind Caddy with one command, so the try-it demo (6a, 6b) can be hosted.",
+  "mechanism": "compose.prod.yaml runs postgres, migrate, api, worker and scheduler with FIRSTCALL_ENV=beta; every setting comes from an untracked .env.beta (.env.beta.example is the committed template) and compose refuses a missing value. The api publishes only on 127.0.0.1:${FIRSTCALL_PORT}. FIRSTCALL_EMAIL_BACKEND is the literal inbox in every service, so the beta never sends email; no mail server or transcriber runs. .dockerignore now lets the lead and note recordings into the image so recorded answers replay in production. firstcall/api.py refuses to start in beta unless proxy trust is on with at least one trusted hop; firstcall/settings.py requires a model key for beta live mode. README.md has 'Run the hosted beta': the env file, the one command, a Caddy site block, update and stop.",
+  "decisions": "Email is blocked by a literal compose value rather than a new settings guard (simplest; the dev stack keeps SMTP). Mailpit and the transcriber stay out of the beta stack: voice is secondary and whisper is heavy. Only the recordings the gateway reads ship in the image, not the rest of evals/. Base images are pinned by tag, postgres by digest (pinning the build images by digest is filed for later).",
+  "readers": "README.md: self-hosters and the operator deploying the beta. docs/board.md: people running the demo. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Hosted beta stack and runbook", "docs": ["README.md", "docs/board.md"]},
+    {"behavior": "Beta startup checks: proxy trust, model key", "docs": ["docs/board.md", "docs/definitions.md"]},
+    {"behavior": "Recordings shipped in the image", "docs": ["docs/board.md", "docs/rerecord.md"]}
+  ],
+  "untouchable": ["builds/pr6c/brief.md", "builds/pr5/**", "builds/pr6a/**", "builds/pr6b/**", "docs/build-log.md", "PRODUCT.md"]
+}

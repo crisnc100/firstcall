@@ -88,6 +88,7 @@ These terms are fixed. Code, tests and docs use them with exactly these meanings
   `X-Forwarded-For` is read only when `FIRSTCALL_TRUST_PROXY` is set. Then the client is the
   entry `FIRSTCALL_TRUSTED_HOPS` places from the right (default 1), because each trusted proxy
   appends the address it saw and anything further left came from the client.
+  In beta the api refuses to start without both settings.
 - **Allowed origins:** the web pages, per source, that may post to it from a browser (CORS). An
   answer to a listed origin carries `Access-Control-Allow-Origin`; any other origin gets none,
   so the browser hides the answer.

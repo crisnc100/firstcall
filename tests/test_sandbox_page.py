@@ -57,7 +57,7 @@ def beta_url(
         timeout=15,
     )
     clock.current = datetime.now(UTC)
-    app = create_app(Settings(env="beta", base_url=base), sessions, clock)
+    app = create_app(Settings(env="beta", base_url=base, trust_proxy=True), sessions, clock)
     server = uvicorn.Server(
         uvicorn.Config(
             app,
