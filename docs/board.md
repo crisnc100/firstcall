@@ -279,7 +279,9 @@ selected: leads in, the median time from arrival to first claim, leads that reac
 still have no owner, and escalations (each time a lead went late or very late). Leads in
 Unassigned are listed on their own line. Beside it, labelled as scripted, is the results
 page's day "Without a shared queue" (`web/src/front/replay-results.json`), measured the same
-way. No other figures appear.
+way. A demo holds a handful of leads and the scripted day 385, so leads without an owner show
+as a share of the leads that reached a team, and escalations as a number per lead, each with
+its raw count beneath. No other figures appear.
 
 **What your CRM would receive** sits on a lead's page. It is built from the lead's events
 (`GET /api/sandbox/leads/{lead_id}/crm`): the contact, the deal stage, the listing, team and

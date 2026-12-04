@@ -1727,10 +1727,23 @@ tr.inactive th {
 .scorecard td:last-child {
   width: auto;
   white-space: normal;
+}
+.scorecard .figure,
+.scorecard .raw {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.scorecard .figure {
   font-family: var(--face-label);
   font-size: 1.125rem;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
+}
+.scorecard .raw {
+  color: var(--paper-ink-soft);
+  font-size: 0.8125rem;
+}
+.scorecard .raw[hidden] {
+  display: none;
 }
 .scorecard tr > :last-child {
   background: var(--steel-light);
