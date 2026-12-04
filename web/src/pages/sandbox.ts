@@ -35,6 +35,18 @@ export function sandboxStart(root: HTMLElement): Cleanup {
   return () => { active = false; };
 }
 
+/** Act as someone else. The page loads afresh, so nothing drawn for the last person stays. */
+export async function switchPersona(userId: string, reset: () => void): Promise<void> {
+  reset();
+  let destination = "/pool";
+  try {
+    await api("POST", "/sandbox/persona", { user_id: userId });
+  } catch {
+    if (await loadSession().catch(() => undefined) === null) destination = "/signin";
+  }
+  window.location.replace(destination);
+}
+
 export function sandboxControls(reset: () => void): HTMLElement {
   const activeDemo = sandbox();
   if (!activeDemo) throw new Error("The demo needs a session.");
@@ -46,17 +58,6 @@ export function sandboxControls(reset: () => void): HTMLElement {
   const remove = h("button", { text: "Delete now", attrs: { type: "button" } });
   const error = h("p", { class: "danger-text", attrs: { role: "alert" } });
   const expiry = new Date(demo.expires_at);
-
-  async function switchPersona(userId: string): Promise<void> {
-    reset();
-    let destination = "/pool";
-    try {
-      await api("POST", "/sandbox/persona", { user_id: userId });
-    } catch {
-      if (await loadSession().catch(() => undefined) === null) destination = "/signin";
-    }
-    window.location.replace(destination);
-  }
 
   async function deleteDemo(): Promise<void> {
     select.disabled = true;
@@ -86,7 +87,7 @@ export function sandboxControls(reset: () => void): HTMLElement {
     }
   }
 
-  select.addEventListener("change", () => void switchPersona(select.value));
+  select.addEventListener("change", () => void switchPersona(select.value, reset));
   remove.addEventListener("click", () => void deleteDemo());
   return h("div", { class: "sandbox-controls" },
     h("label", {}, "Act as", select),

@@ -1,0 +1,77 @@
+{
+ "rows": [
+  {
+   "behavior": "Play the salesperson prompt, live clock, claim result, next steps",
+   "files": [
+    "web/src/pages/tryit.ts",
+    "web/src/pages/sandbox.ts",
+    "web/src/pages/salesperson.ts",
+    "web/src/leadlist.ts",
+    "web/src/format.ts",
+    "web/src/pages/detail.ts",
+    "web/src/main.ts",
+    "web/src/styles/app.css"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "The Play the salesperson prompt switches to North's salesperson or opens North's pool",
+       "at": "web/src/pages/salesperson.ts:69"
+      },
+      {
+       "claim": "Demo waiting clock counts to the second from the start of the lead's stay in its pool",
+       "at": "web/src/leadlist.ts:50"
+      },
+      {
+       "claim": "Late and Very late labels move with the clock at the demo's 1.5 and 4 minutes",
+       "at": "firstcall/core/escalation.py:34"
+      },
+      {
+       "claim": "The claim message reads 'You claimed <name> in <time>: on time|late|very late'",
+       "at": "web/src/pages/salesperson.ts:23"
+      },
+      {
+       "claim": "What a salesperson does next ticks from contacts, notes and state",
+       "at": "web/src/pages/salesperson.ts:41"
+      }
+     ]
+    },
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "Visitors can play the salesperson: claim a lead, see their speed and what a salesperson does next",
+       "at": "web/src/pages/salesperson.ts:69"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Scorecard claims block (Your speed) and shared team thresholds",
+   "files": [
+    "firstcall/board/leads.py",
+    "firstcall/sandbox/routes.py",
+    "web/src/api.ts",
+    "web/src/pages/scorecard.ts"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "Your speed shows claim count, fastest, median, on time with late and very late beneath",
+       "at": "web/src/pages/scorecard.ts:67"
+      },
+      {
+       "claim": "Claims are sorted by the team's Late and Very late minutes, the same as the claim message",
+       "at": "firstcall/sandbox/routes.py:160"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

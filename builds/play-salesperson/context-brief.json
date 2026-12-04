@@ -1,0 +1,13 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall: the visitor plays the salesperson in their private demo and feels the urgency from the other side: claim a lead before it goes late, see how fast they were, and see what a salesperson does next.",
+  "mechanism": "web/src/pages/tryit.ts shows a 'Play the salesperson' prompt; it switches to North Salesperson with the existing switchPersona (now exported from web/src/pages/sandbox.ts) or points at the North pool. In demo timing, pool rows and the lead page show a per-second waiting clock (web/src/leadlist.ts), and the New/Late/Very late label moves with it on the wall clock. In beta, claiming shows 'You claimed <name> in <time>: on time|late|very late' (web/src/salesperson.ts), using the server's claim_minutes and the team's thresholds with the server's >= rule. The lead page shows 'What a salesperson does next' (contact, note, outcome), ticked from the lead's contacts, notes and state, reusing existing actions. GET /api/sandbox/scorecard gains claims {count, fastest_minutes, on_time, late, very_late} from first claims of non-deleted leads, sorted by firstcall/board/leads.py team_thresholds, which urgency() now also uses; the scorecard shows 'Your speed' above the table.",
+  "decisions": "The clock counts from the start of the lead's pool stay, like the Late label and escalation, so they always agree; the claim result counts from arrival. The claim result shows on the visit when the claim happened; Your speed keeps the lasting record. No invented industry statistics.",
+  "readers": "README.md: visitors. docs/board.md: people running the demo. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Play the salesperson prompt, live clock, claim result, next steps", "docs": ["docs/board.md", "README.md"]},
+    {"behavior": "Scorecard claims block (Your speed)", "docs": ["docs/board.md"]}
+  ],
+  "untouchable": ["builds/play-salesperson/brief.md", "builds/rush-hour/**", "builds/pr5/**", "builds/pr6a/**", "builds/pr6b/**", "builds/pr6c/**", "docs/build-log.md", "PRODUCT.md"]
+}

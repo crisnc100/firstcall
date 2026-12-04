@@ -29,6 +29,7 @@ EMPTY = {
     "without_owner": 0,
     "unassigned_waiting": 0,
     "escalations": 0,
+    "claims": {"count": 0, "fastest_minutes": None, "on_time": 0, "late": 0, "very_late": 0},
 }
 
 
@@ -115,6 +116,9 @@ def test_scorecard_counts_the_visitors_own_demo_live(
     # South's lead went late and then very late; the Unassigned one went late once.
     after = scorecard(a)
     assert 0.9 <= after.pop("claim_median_minutes") <= 1.0
+    claims = after.pop("claims")
+    assert 0.9 <= claims.pop("fastest_minutes") <= 1.0
+    assert claims == {"count": 1, "on_time": 1, "late": 0, "very_late": 0}
     assert after == {
         "leads": 3,
         "in_team": 2,

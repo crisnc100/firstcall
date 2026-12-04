@@ -2,10 +2,12 @@
 // removes rows but never rebuilds one that is still there, so keyboard focus and a button
 // that is mid-claim are never lost.
 
-import { api, ApiError, type Lead, type Team } from "./api";
+import { api, ApiError, beta, session, type Lead, type Team } from "./api";
 import { announce, h, link } from "./dom";
 import {
   agoText,
+  clockText,
+  clockWords,
   minutesSince,
   shortTime,
   urgency,
@@ -15,6 +17,7 @@ import {
   type Urgency,
 } from "./format";
 import { icon } from "./icons";
+import { claimed } from "./pages/salesperson";
 import { toast } from "./toast";
 
 export type Mode = "pool" | "mine" | "team" | "unassigned" | "waiting";
@@ -53,23 +56,44 @@ function ownedText(lead: Lead): string {
   return lead.owned_since ? `Claimed ${agoText(lead.owned_since)}` : "";
 }
 
-export function leadUrgency(lead: Lead): Urgency {
-  return urgency(lead.wait_business_minutes, minutesSince(stayStart(lead)), lead.thresholds);
+function demoTiming(): boolean {
+  return session()?.demo_timing ?? false;
 }
 
+export function leadUrgency(lead: Lead): Urgency {
+  const minutes = minutesSince(stayStart(lead));
+  // Demo-timing teams are open around the clock, so their business minutes are the clock's,
+  // and the label can turn Late on the second rather than at the next refresh.
+  return urgency(demoTiming() ? null : lead.wait_business_minutes, minutes, lead.thresholds);
+}
+
+const timerLeads = new WeakMap<HTMLElement, Lead>();
+
+/** In demo timing the clock counts seconds and moves on by itself until the timer leaves
+ * the page or a list marks it as no longer waiting. */
 export function waitTimer(lead: Lead): HTMLElement {
   const box = h("div", { class: "timer" });
   fillTimer(box, lead);
+  if (demoTiming()) {
+    box.dataset.live = "1";
+    const every = window.setInterval(() => {
+      const current = timerLeads.get(box);
+      if (!box.isConnected || !box.dataset.live || !current) window.clearInterval(every);
+      else fillTimer(box, current);
+    }, 1000);
+  }
   return box;
 }
 
 function fillTimer(box: HTMLElement, lead: Lead): void {
+  timerLeads.set(box, lead);
   const minutes = minutesSince(stayStart(lead));
   const level = leadUrgency(lead);
+  const seconds = demoTiming();
   box.className = `timer u-${level}`;
-  box.setAttribute("aria-label", `${waitWords(minutes)}. ${URGENCY_WORD[level]}.`);
+  box.setAttribute("aria-label", `${seconds ? clockWords(minutes) : waitWords(minutes)}. ${URGENCY_WORD[level]}.`);
   const badge = h("span", { class: "badge u", text: URGENCY_WORD[level] });
-  box.replaceChildren(h("span", { class: "t num", text: waitText(minutes) }), badge);
+  box.replaceChildren(h("span", { class: "t num", text: seconds ? clockText(minutes) : waitText(minutes) }), badge);
 }
 
 interface Entry {
@@ -211,8 +235,10 @@ export class LeadList {
   private async claim(li: HTMLLIElement, lead: Lead, button: HTMLButtonElement): Promise<void> {
     li.querySelector(".row-error")?.remove();
     busy(button, "Claiming…");
+    const before = this.entries.get(lead.id)?.lead ?? lead;
+    let reply: { lead: Lead };
     try {
-      await api("POST", `/leads/${lead.id}/claim`);
+      reply = await api<{ lead: Lead }>("POST", `/leads/${lead.id}/claim`);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         const text = error.detail === "already claimed" ? "Already claimed by a teammate" : "This lead has moved on.";
@@ -227,8 +253,9 @@ export class LeadList {
       return;
     }
     li.classList.add("won");
-    toast("You own this lead now.", "Open lead", `/leads/${lead.id}?from=mine`);
-    announce("You own this lead now.");
+    const done = beta ? claimed(before, reply.lead) : "You own this lead now.";
+    toast(done, "Open lead", `/leads/${lead.id}?from=mine`);
+    announce(done);
     window.setTimeout(() => this.leave(li, lead), reducedMotion() ? 0 : 200);
   }
 
@@ -274,6 +301,7 @@ export class LeadList {
     const timer = li.querySelector<HTMLElement>(".timer");
     timer?.querySelector(".badge")?.replaceWith(h("span", { class: "badge" }, icon("lock"), "Already claimed"));
     timer?.removeAttribute("data-wait");
+    timer?.removeAttribute("data-live");
     const act = li.querySelector<HTMLElement>(".act");
     // The busy button is disabled, which drops focus to the body, so that counts as ours.
     const hadFocus = (act?.contains(document.activeElement) ?? false) || document.activeElement === document.body;

@@ -1751,3 +1751,69 @@ tr.inactive th {
 .scorecard p {
   margin: var(--s2) 0 0;
 }
+
+/* Your speed: four printed figures, two by two, on the same paper as the scorecard. */
+.your-speed h4 {
+  margin: 0;
+  font-family: var(--face-label);
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.your-speed .speed {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--s3);
+  margin: var(--s2) 0 0;
+  background: var(--paper);
+}
+.your-speed .speed[hidden] {
+  display: none;
+}
+.your-speed dt,
+.your-speed dd {
+  padding: 6px 0 0;
+}
+.your-speed dd {
+  padding-bottom: 6px;
+}
+.scorecard .your-speed + table {
+  margin-top: var(--s4);
+}
+
+/* Play the salesperson: one prompt in the panel, and on an owned lead the steps that follow. */
+.play p {
+  margin: 0 0 var(--s3);
+}
+.next-steps {
+  flex-direction: column;
+  gap: var(--s2);
+}
+.next-steps h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.next-steps .claim-result {
+  font-weight: 800;
+}
+.next-steps ol {
+  margin: 0;
+  padding-left: var(--s5);
+}
+.next-steps li {
+  padding: 4px 0;
+}
+.next-steps li > * + * {
+  margin-left: var(--s2);
+}
+.next-steps .how {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--paper-ink-soft);
+}
+.next-steps li .btn {
+  margin: var(--s2) 0 0;
+}
+.next-steps li.done > strong {
+  text-decoration: line-through;
+}

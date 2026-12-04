@@ -273,6 +273,16 @@ def owner_left(
     return done
 
 
+def team_thresholds(team: Team) -> tuple[float, float]:
+    """The minutes at which the team's unclaimed lead reads Late and Very late. Raises
+    ValueError when the team's escalation config does not read."""
+    minutes = escalation.overrides_from(team.escalation or {})
+    return (
+        minutes.get(escalation.TEAM_LEADS, escalation.DEFAULTS[escalation.TEAM_LEADS]),
+        minutes.get(escalation.ADMINS, escalation.DEFAULTS[escalation.ADMINS]),
+    )
+
+
 def urgency(
     lead: Lead, team: Team | None, now: datetime, *, demo_timing: bool = False
 ) -> dict[str, Any]:
@@ -290,12 +300,10 @@ def urgency(
         late, very_late = minutes[escalation.UNASSIGNED], minutes[escalation.ADMINS]
     else:
         try:
-            hours, minutes = team_hours(team), escalation.overrides_from(team.escalation or {})
+            hours, (late, very_late) = team_hours(team), team_thresholds(team)
         except (ValueError, KeyError, TypeError):
             return {"wait_business_minutes": None, "thresholds": None}
         waited = business_minutes(since, now, hours)
-        late = minutes.get(escalation.TEAM_LEADS, escalation.DEFAULTS[escalation.TEAM_LEADS])
-        very_late = minutes.get(escalation.ADMINS, escalation.DEFAULTS[escalation.ADMINS])
     return {
         # Rounded down, so the label never turns Late a moment before the timer's minute.
         "wait_business_minutes": math.floor(waited * 10) / 10,

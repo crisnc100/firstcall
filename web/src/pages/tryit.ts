@@ -8,6 +8,7 @@ import { categoryLabel } from "../labels";
 import { poll, staleLine } from "../poller";
 import samples from "../samples.json";
 import { rushHour } from "./rushhour";
+import { playPrompt } from "./salesperson";
 import { scorecardStrip } from "./scorecard";
 
 const SAMPLE_KEY = "firstcall.sample";
@@ -171,7 +172,7 @@ function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement
   return form;
 }
 
-export function tryItPanel(): { element: HTMLElement; stop: () => void } {
+export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () => void } {
   const list = h("ol", { class: "list-plain trail", attrs: { "aria-label": "Your messages" } });
   const empty = h("p", { class: "muted", text: "Nothing sent yet." });
   const stale = staleLine();
@@ -242,6 +243,7 @@ export function tryItPanel(): { element: HTMLElement; stop: () => void } {
     h("p", { class: "muted sm", text: "Both send recorded buyer messages. The model's answers replay, at no cost." }),
     sampleError,
     rush.section,
+    playPrompt(reset),
     scorecard.element,
     h("h3", { text: "What happened to your messages" }),
     stale,

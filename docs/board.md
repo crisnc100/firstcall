@@ -266,6 +266,18 @@ three ways, with no CRM to connect:
   the rules read it alone, and only then the panel shows "Model limit reached. Try again
   tomorrow." A recorded answer spends nothing, so samples still replay after the cap.
 
+**Play the salesperson** is one prompt in the panel. It acts as North's salesperson, the
+person a demo starts as; from anyone else its button switches to that person and opens
+North's pool. In a demo the waiting clock on each lead counts to the second (`0:48`), from
+the start of the lead's stay in its pool, which for a new lead is its arrival. The Late and
+Very late labels move with it, at the demo's 1.5 and 4 minutes. When the visitor claims a
+lead for the first time, the page says how long the claim took from arrival and how it
+sorts: "You claimed Connie Kent in 48 seconds: on time". On time is before the team's Late
+minute, late is from there to its Very late minute, and very late is after that. A lead the
+visitor owns then shows **What a salesperson does next**: contact the buyer, write down what
+they want, and set the outcome. Each step is ticked once the lead records it (a logged
+contact, a note, an outcome other than owned), and each uses the lead page's own controls.
+
 **What happened to your messages** (`GET /api/sandbox/messages`) lists the demo's latest 20
 messages: received, read by the model live, by a recorded answer or by the rules alone, the
 fields read, and where it went (a team's pool and why, Unassigned and why, a known buyer's
@@ -281,7 +293,10 @@ Unassigned are listed on their own line. Beside it, labelled as scripted, is the
 page's day "Without a shared queue" (`web/src/front/replay-results.json`), measured the same
 way. A demo holds a handful of leads and the scripted day 385, so leads without an owner show
 as a share of the leads that reached a team, and escalations as a number per lead, each with
-its raw count beneath. No other figures appear.
+its raw count beneath. Above the table, **Your speed** shows the visitor's own first claims:
+how many, the fastest, the median, and how many were on time, with the late and very late
+counts beneath. It is sorted the same way as the claim message above. The script has no
+fastest or on-time figures, so Your speed has no scripted side. No other figures appear.
 
 **What your CRM would receive** sits on a lead's page. It is built from the lead's events
 (`GET /api/sandbox/leads/{lead_id}/crm`): the contact, the deal stage, the listing, team and

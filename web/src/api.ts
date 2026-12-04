@@ -177,6 +177,14 @@ export interface Scorecard {
   without_owner: number;
   unassigned_waiting: number;
   escalations: number;
+  /** First claims only. On time means before the lead's team would show it as Late. */
+  claims: {
+    count: number;
+    fastest_minutes: number | null;
+    on_time: number;
+    late: number;
+    very_late: number;
+  };
 }
 
 export const beta = document.documentElement.hasAttribute("data-beta");
