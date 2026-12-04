@@ -74,8 +74,8 @@ def test_play_the_salesperson_claims_and_scores(
         expect(play).to_be_hidden()
         guide.get_by_role("button", name="Next").click()
         expect(guide).to_contain_text("Step 2 of 4")
-        expect(play).to_contain_text("You're North Salesperson.")
-        expect(play).to_contain_text("You're in the North pool now.")
+        expect(guide).to_contain_text("Claim one before it goes late")
+        expect(play).to_have_count(0)
         panel.get_by_role("button", name="Scorecard", exact=True).click()
         expect(panel.get_by_text("No claims yet.")).to_be_visible()
 
