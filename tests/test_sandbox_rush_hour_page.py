@@ -98,6 +98,11 @@ def test_rush_hour_fills_the_board_and_the_scorecard(
         rush.get_by_role("button", name="Start rush hour").click()
         expect(rush.get_by_role("button", name="Stop")).to_be_visible()
         expect(rush.get_by_role("list", name="Incoming leads to pick")).to_be_hidden()
+        guide = panel.get_by_role("region", name="Guide")
+        expect(guide).to_contain_text("Step 1 of 4")
+        page.clock.run_for(0)
+        expect(rush.get_by_role("status")).to_have_text("Arriving: 1 of 4 so far.")
+        expect(guide).to_contain_text("Step 2 of 4")
         page.clock.run_for(SPREAD_MS)
         expect(rush.get_by_role("status")).to_have_text(
             "All 4 arrived. Claim them before they go late, or run it again."

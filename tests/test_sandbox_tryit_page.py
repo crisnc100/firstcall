@@ -37,6 +37,7 @@ def test_sample_form_trail_and_crm_preview(
         happened = panel.get_by_role("region", name="What happened")
         expect(guide).to_contain_text("Step 1 of 4")
         expect(panel.get_by_text("Nothing sent yet.")).to_be_visible()
+        expect(panel.get_by_label("Name", exact=True)).to_be_hidden()
 
         panel.get_by_role("button", name="Send a sample lead").click()
         expect(guide).to_contain_text("Step 2 of 4")
@@ -88,6 +89,18 @@ def test_sample_form_trail_and_crm_preview(
             )
         ).to_be_visible()
         expect(typed.get_by_text("Act as Admin to open the lead.")).to_be_visible()
+        expect(trail.locator(":scope > li").first).to_contain_text(
+            "Details hidden from North Salesperson"
+        )
+
+        # With the list closed, What happened names only the newest of the two.
+        panel.get_by_role("button", name="Hide", exact=True).click()
+        expect(trail).to_be_hidden()
+        expect(
+            happened.get_by_text("Details hidden from North Salesperson").filter(visible=True)
+        ).to_have_count(1)
+        expect(happened.get_by_text("Connie Kent").filter(visible=True)).to_have_count(0)
+        panel.get_by_role("button", name="See all").click()
 
         panel.get_by_role("button", name="Send", exact=True).click()
         expect(typed.get_by_text("a duplicate, so nothing new was stored")).to_be_visible()
