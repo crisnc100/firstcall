@@ -268,7 +268,7 @@ The visitor can send leads in three ways, with no CRM to connect:
   recorded, like the samples below. The board and the panel refresh a few seconds after each
   one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
   4, so a pile left alone escalates while the visitor watches. While a run sends, the cards
-are hidden and only its progress and **Stop** show. **Stop** cancels the rest. A
+  are hidden and only its progress and **Stop** show. **Stop** cancels the rest. A
   run keeps going while the visitor opens a lead, and ends if the page reloads. The cap of
   15 a run keeps one run far inside the demo's 200 messages, so the visitor can run it again.
 
@@ -287,7 +287,8 @@ are hidden and only its progress and **Stop** show. **Stop** cancels the rest. A
 
 **Play the salesperson** is the guide's claim step. It acts as North's salesperson, the
 person a demo starts as; from anyone else its button switches to that person and opens
-North's pool. In a demo the waiting clock on each lead counts to the second (`0:48`), from
+North's pool. Once the visitor is North's salesperson and on North's pool, the step shows
+only its text; on any other page it links to the pool. In a demo the waiting clock on each lead counts to the second (`0:48`), from
 the start of the lead's stay in its pool, which for a new lead is its arrival. The Late and
 Very late labels move with it, at the demo's 1.5 and 4 minutes. When the visitor claims a
 lead for the first time, the page says how long the claim took from arrival and how it

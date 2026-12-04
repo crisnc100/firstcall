@@ -81,10 +81,7 @@ background. A visitor's private demo company is quiet too.
 Sales and marketing teams lose inbound leads when nobody owns them. A visitor can see the fix
 without signing up: with `FIRSTCALL_ENV=beta`, **Try the demo** gives them a private company
 of their own, with no login and no invite code. They can act as each person in it, claim and
-work leads, and send test messages. A Try it panel beside the board lets them send a
-sample buyer message, fill in a made-up contact form, or start **Rush hour**: pick up to 15
-recorded buyer messages and watch them arrive over about 30 seconds. They can see what happened
-to each one, **play the salesperson** (claim a lead before it goes late, see how fast they were, and see what a salesperson does next), compare their demo's numbers with a scripted day without a shared queue, and
+work leads, and send test messages. A Try it panel beside the board is a short guide, one step at a time: send in leads (a sample buyer message, a made-up contact form, or **Rush hour**, where they pick up to 15 recorded buyer messages and watch them arrive over about 30 seconds), claim one before it goes late, do what a salesperson does next, and see their score. The guide moves on by itself as they go. The panel shows what happened to the newest message, with **See all** for the rest. They can **play the salesperson** (claim a lead before it goes late, see how fast they were, and see what a salesperson does next), compare their demo's numbers with a scripted day without a shared queue, and
 preview what a CRM would receive; nothing is sent to a real CRM. Nobody else can see or touch it. It ends after a day, or
 when they press **Delete now**, which locks it at once; its data is erased within about five
 minutes. The setup, limits and cleanup are in
