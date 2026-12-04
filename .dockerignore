@@ -9,7 +9,9 @@ __pycache__
 .coverage
 coverage.json
 builds
-evals
+evals/**
+!evals/recordings/claude-haiku-5-5.jsonl
+!evals/recordings/notes-claude-haiku-5-5.jsonl
 tests
 **/node_modules
 web/dist

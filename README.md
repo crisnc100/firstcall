@@ -91,6 +91,35 @@ minutes. The setup, limits and cleanup are in
 
 [Product brief](docs/product-brief.md) · [Build log](docs/build-log.md)
 
+## Run the hosted beta
+
+On the host, copy `.env.beta.example` to `.env.beta`. Set the database password in both
+`POSTGRES_PASSWORD` and `FIRSTCALL_DATABASE_URL` (URL-encode it in the URL), set the
+Anthropic key in `FIRSTCALL_MODEL_KEY`, and set the public HTTPS address in
+`FIRSTCALL_BASE_URL`. Keep `claude-haiku-5-5` as the model to use the bundled sample
+answers.
+
+Add this site block to Caddy on the same host. Use the same hostname as
+`FIRSTCALL_BASE_URL` and the port from `FIRSTCALL_PORT`.
+
+```caddyfile
+firstcall.example.com {
+    reverse_proxy 127.0.0.1:8020
+}
+```
+
+Start the beta from the checkout.
+
+```sh
+docker compose -f compose.prod.yaml --env-file .env.beta up -d --build
+```
+
+To update, run the same command from the updated checkout. To stop, run
+`docker compose -f compose.prod.yaml --env-file .env.beta down`. The database volume
+keeps its data.
+
+The hosted beta never sends email.
+
 ## The board
 
 - **Who signs in.** Salespeople and team leads belong to teams and see their teams' pools

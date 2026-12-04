@@ -29,4 +29,5 @@ CMD ["firstcall", "worker", "--kind", "transcribe"]
 # Last, so a plain build makes the app image.
 FROM base AS app
 COPY --from=web /web/dist /app/web/dist
+COPY evals/recordings ./evals/recordings
 CMD ["firstcall", "api", "--host", "0.0.0.0", "--port", "8000"]
