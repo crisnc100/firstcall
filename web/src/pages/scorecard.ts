@@ -4,6 +4,7 @@
 import { api, type Scorecard } from "../api";
 import withoutQueue from "../front/replay-results.json";
 import { h } from "../dom";
+import { secondsText } from "../format";
 import { poll, staleLine } from "../poller";
 import { duration, number, ownerGap, percent, perLead, withoutOwner } from "../scripted";
 
@@ -16,15 +17,57 @@ function claimTime(minutes: number | null): string {
 }
 
 /** A cell with the measure large and the raw count it comes from small beneath it. */
-function cell(): { td: HTMLElement; set: (figure: string, count?: string) => void } {
+function cell(tag: "td" | "dd" = "td"): { node: HTMLElement; set: (figure: string, count?: string) => void } {
   const figure = h("span", { class: "figure", text: "—" });
   const count = h("span", { class: "raw" });
   return {
-    td: h("td", {}, figure, count),
+    node: h(tag, {}, figure, count),
     set: (value, raw = "") => {
       figure.textContent = value;
       count.textContent = raw;
       count.hidden = !raw;
+    },
+  };
+}
+
+/** The visitor's own claims to the second. The script has no fastest or on-time figures, so
+ * this stands apart from the table rather than in rows the script would leave empty. */
+function yourSpeed(): { element: HTMLElement; draw: (card: Scorecard) => void } {
+  const claims = cell("dd");
+  const fastest = cell("dd");
+  const middle = cell("dd");
+  const onTime = cell("dd");
+  const item = (label: string, value: { node: HTMLElement }): HTMLElement =>
+    h("div", {}, h("dt", { text: label }), value.node);
+  const list = h(
+    "dl",
+    { class: "speed" },
+    item("Claims", claims),
+    item("Fastest", fastest),
+    item("Median", middle),
+    item("On time", onTime),
+  );
+  const none = h("p", { class: "muted sm", text: "No claims yet. Claim a lead to see how fast you were." });
+  const element = h(
+    "div",
+    { class: "your-speed", attrs: { role: "group", "aria-labelledby": "speed-title" } },
+    h("h4", { text: "Your speed", attrs: { id: "speed-title" } }),
+    none,
+    list,
+    h("p", { class: "muted sm", text: "Your own first claims in this demo, counted from when each lead arrived. On time means before it turned Late." }),
+  );
+  list.hidden = true;
+  return {
+    element,
+    draw: (card) => {
+      const mine = card.claims;
+      none.hidden = mine.count > 0;
+      list.hidden = mine.count === 0;
+      claims.set(number.format(mine.count));
+      fastest.set(mine.fastest_minutes === null ? "—" : secondsText(mine.fastest_minutes, true));
+      middle.set(card.claim_median_minutes === null ? "—" : secondsText(card.claim_median_minutes, true));
+      const behind = [mine.late && `${number.format(mine.late)} late`, mine.very_late && `${number.format(mine.very_late)} very late`];
+      onTime.set(`${number.format(mine.on_time)} of ${number.format(mine.count)}`, behind.filter(Boolean).join(", "));
     },
   };
 }
@@ -42,8 +85,10 @@ export function scorecardStrip(): { element: HTMLElement; stop: () => void } {
     h("tr", {}, h("th", { text: label, attrs: { scope: "row" } }), mine, reference);
   const waiting = h("p", { class: "muted sm" });
   const stale = staleLine();
+  const speed = yourSpeed();
 
   const draw = (card: Scorecard): void => {
+    speed.draw(card);
     own.leads.set(number.format(card.leads));
     own.claim.set(claimTime(card.claim_median_minutes));
     own.owner.set(
@@ -61,6 +106,7 @@ export function scorecardStrip(): { element: HTMLElement; stop: () => void } {
     { class: "scorecard", attrs: { "aria-labelledby": "scorecard-title" } },
     h("h3", { text: "Your demo's scorecard", attrs: { id: "scorecard-title" } }),
     stale,
+    speed.element,
     h(
       "table",
       { attrs: { "aria-labelledby": "scorecard-title", "aria-describedby": "scorecard-note" } },
@@ -78,10 +124,10 @@ export function scorecardStrip(): { element: HTMLElement; stop: () => void } {
       h(
         "tbody",
         {},
-        row("Leads in", own.leads.td, ref.leads.td),
-        row("Median time to first claim", own.claim.td, ref.claim.td),
-        row("Without an owner", own.owner.td, ref.owner.td),
-        row("Escalations per lead (late or very late)", own.escalations.td, ref.escalations.td),
+        row("Leads in", own.leads.node, ref.leads.node),
+        row("Median time to first claim", own.claim.node, ref.claim.node),
+        row("Without an owner", own.owner.node, ref.owner.node),
+        row("Escalations per lead (late or very late)", own.escalations.node, ref.escalations.node),
       ),
     ),
     waiting,

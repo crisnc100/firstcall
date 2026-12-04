@@ -94,7 +94,7 @@ async function render(page: Page, params: Record<string, string>): Promise<void>
     navigate(homeFor(s), true);
     return;
   }
-  const panel = beta ? tryItPanel() : null;
+  const panel = beta ? tryItPanel(reset) : null;
   const main = frame(root, reset, panel?.element);
   const pageCleanup = page(main, params);
   const demo = sandbox();

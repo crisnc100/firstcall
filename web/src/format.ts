@@ -78,3 +78,32 @@ export const URGENCY_WORD: Record<Urgency, string> = {
   late: "Late",
   verylate: "Very late",
 };
+
+/** A wait to the second, "0:48" or "12:05", for demo timing where Late comes within
+ * minutes. An hour or more reads as waitText does. */
+export function clockText(minutes: number): string {
+  const seconds = Math.floor(minutes * 60);
+  if (seconds >= 3600) return waitText(minutes);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** "Waited 1 minute 5 seconds": the clock spelled out for a screen reader. */
+export function clockWords(minutes: number): string {
+  const seconds = Math.floor(minutes * 60);
+  if (seconds >= 3600) return waitWords(minutes);
+  const whole = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  const parts = whole ? [`${whole} minute${whole === 1 ? "" : "s"}`] : [];
+  parts.push(`${rest} second${rest === 1 ? "" : "s"}`);
+  return `Waited ${parts.join(" ")}`;
+}
+
+/** A claim time as a phrase, "48 seconds" or "2 min 10 s", rounded to the second. Each
+ * number keeps its unit on the same line. */
+export function secondsText(minutes: number, short = false): string {
+  const seconds = Math.round(minutes * 60);
+  if (seconds < 60) return short ? `${seconds}\u00a0s` : `${seconds}\u00a0second${seconds === 1 ? "" : "s"}`;
+  const whole = Math.floor(seconds / 60);
+  if (whole >= 60) return waitText(minutes);
+  return `${whole}\u00a0min${seconds % 60 ? ` ${seconds % 60}\u00a0s` : ""}`;
+}

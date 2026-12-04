@@ -1,6 +1,6 @@
 // One lead: read-only, plus exactly the actions the API lists for this viewer.
 
-import { api, ApiError, beta, MODEL_LIMIT, session, type LeadDetail, type MessageRow, type Team } from "../api";
+import { api, ApiError, beta, MODEL_LIMIT, session, type Lead, type LeadDetail, type MessageRow, type Team } from "../api";
 import { announce, h, link } from "../dom";
 import { fullTime, shortTime } from "../format";
 import { icon } from "../icons";
@@ -11,6 +11,7 @@ import { navigate, type Cleanup } from "../router";
 import { setTitle } from "../shell";
 import { toast } from "../toast";
 import { allTeams } from "./lists";
+import { claimed, nextSteps } from "./salesperson";
 import { crmSection } from "./tryit";
 import { ACTION_WORD, workControls, workSections } from "./work";
 
@@ -327,6 +328,7 @@ async function draw(
     "div",
     {},
     ...header,
+    beta ? nextSteps(lead) : null,
     ...notices,
     facts,
     ...work,
@@ -362,12 +364,14 @@ function actionColumn(
     label: string,
     path: string,
     body: unknown,
-    done: string,
+    done: string | ((reply: { lead: Lead }) => string),
   ): Promise<void> => {
     status.replaceChildren();
     busy(button, working);
+    let said: string;
     try {
-      await api("POST", `/leads/${lead.id}/${path}`, body);
+      const reply = await api<{ lead: Lead }>("POST", `/leads/${lead.id}/${path}`, body);
+      said = typeof done === "string" ? done : done(reply);
     } catch (error) {
       unbusy(button, label);
       let text = `Couldn't ${label.toLowerCase().replace(/…$/, "")}. Check your connection and try again.`;
@@ -380,12 +384,18 @@ function actionColumn(
       announce(text);
       return;
     }
-    toast(done);
-    announce(done);
+    toast(said);
+    announce(said);
     await reload();
   };
 
-  const simple = (name: string, label: string, working: string, style: string, done: string): HTMLButtonElement => {
+  const simple = (
+    name: string,
+    label: string,
+    working: string,
+    style: string,
+    done: string | ((reply: { lead: Lead }) => string),
+  ): HTMLButtonElement => {
     const button = h("button", { class: `btn ${style}`, text: label, attrs: { type: "button" } });
     button.addEventListener("click", () => void run(button, working, label, name, undefined, done));
     return button;
@@ -449,7 +459,10 @@ function actionColumn(
   let primary: HTMLElement | null = null;
   const others: HTMLElement[] = [];
   for (const action of lead.actions) {
-    if (action === "claim") primary = simple("claim", "Claim", "Claiming…", "primary claim", "You own this lead now.");
+    if (action === "claim") {
+      const done = beta ? (reply: { lead: Lead }) => claimed(lead, reply.lead) : "You own this lead now.";
+      primary = simple("claim", "Claim", "Claiming…", "primary claim", done);
+    }
     if (action === "release") {
       const button = simple("release", "Release to pool", "Releasing…", "secondary", `Released to ${teamName} pool.`);
       if (primary) others.push(button);
