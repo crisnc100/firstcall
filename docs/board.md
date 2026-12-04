@@ -244,8 +244,8 @@ three ways, with no CRM to connect:
 
 - **Rush hour** shows 29 buyer messages from the seed-11 eval set
   (`web/src/rushhour.json`) as small cards: the buyer's name, the listing, the channel (the
-  website form, the only way into a demo) and the first line of the message. They mix every team, Unassigned, buyers who write twice and one
-  spam message. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
+  website form, the only way into a demo) and the message. They mix listings, some with none
+  named (those go to Unassigned), buyers who write twice and one spam message. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
   and **Start rush hour** sends them over about 30 seconds at uneven gaps, byte for byte as
   recorded, like the samples below. The board and the panel refresh a few seconds after each
   one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
