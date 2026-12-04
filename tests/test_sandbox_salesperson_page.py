@@ -1,5 +1,6 @@
-"""Play the salesperson in a browser, at desktop and phone width: the prompt, the clock to the
-second, the claim result, the next steps on the lead, and Your speed on the scorecard."""
+"""Play the salesperson in a browser, at desktop and phone width: the guide's claim step, the
+clock to the second, the claim result, the next steps on the lead, and Your speed on the
+scorecard the guide ends on."""
 
 from __future__ import annotations
 
@@ -67,9 +68,15 @@ def test_play_the_salesperson_claims_and_scores(
         page.get_by_role("button", name="Try the demo").click()
         expect(page).to_have_url(f"{beta_url}/pool")
         panel = page.get_by_role("complementary", name="Try it")
+        guide = panel.get_by_role("region", name="Guide")
         play = panel.get_by_role("region", name="Play the salesperson")
+        expect(guide).to_contain_text("Step 1 of 4")
+        expect(play).to_be_hidden()
+        guide.get_by_role("button", name="Next").click()
+        expect(guide).to_contain_text("Step 2 of 4")
         expect(play).to_contain_text("You're North Salesperson.")
         expect(play).to_contain_text("You're in the North pool now.")
+        panel.get_by_role("button", name="Scorecard", exact=True).click()
         expect(panel.get_by_text("No claims yet.")).to_be_visible()
 
         # From anyone else, the one button makes the visitor North's salesperson again.
@@ -105,6 +112,7 @@ def test_play_the_salesperson_claims_and_scores(
         connie.get_by_role("button", name="Claim Connie Kent").click()
         toast = page.locator("#toast")
         expect(toast).to_contain_text("You claimed Connie Kent in 48 seconds: on time.")
+        expect(guide).to_contain_text("Step 3 of 4")
         shot(page, f"{size}-2-claimed")
         amanda.get_by_role("button", name="Claim Amanda Gordon").click()
         expect(toast).to_contain_text("You claimed Amanda Gordon in 2 min 10 s: late.")
@@ -126,6 +134,7 @@ def test_play_the_salesperson_claims_and_scores(
         expect(steps.get_by_role("button", name="Go to the note form")).to_have_count(0)
         expect(items.nth(1).get_by_text("Done", exact=True)).to_be_visible()
         expect(items.nth(2).get_by_text("Done", exact=True)).to_have_count(0)
+        expect(guide).to_contain_text("Step 4 of 4")
         page.evaluate("window.scrollTo(0, 0)")
         shot(steps, f"{size}-4-next-steps")
 

@@ -59,6 +59,10 @@ def test_rush_hour_fills_the_board_and_the_scorecard(
         panel = page.get_by_role("complementary", name="Try it")
         rush = panel.get_by_role("region", name="Rush hour")
         expect(rush).to_be_hidden()
+        scorecard = panel.get_by_role("region", name="Your demo's scorecard")
+        expect(scorecard).to_be_hidden()
+        panel.get_by_role("button", name="Scorecard", exact=True).click()
+        expect(scorecard).to_be_visible()
         expect(own(panel, "Leads in")).to_have_text("0")
         expect(own(panel, "Median time to first claim")).to_have_text("No claims yet")
         scripted = panel.get_by_role("row", name=re.compile("^Leads in")).locator("td").last
@@ -93,11 +97,13 @@ def test_rush_hour_fills_the_board_and_the_scorecard(
         tick(rush, "Danielle Lynch", "Luke Kent", "Thomas White", "James Jordan")
         rush.get_by_role("button", name="Start rush hour").click()
         expect(rush.get_by_role("button", name="Stop")).to_be_visible()
+        expect(rush.get_by_role("list", name="Incoming leads to pick")).to_be_hidden()
         page.clock.run_for(SPREAD_MS)
         expect(rush.get_by_role("status")).to_have_text(
             "All 4 arrived. Claim them before they go late, or run it again."
         )
         assert stored(sessions) == 4
+        expect(panel.get_by_role("region", name="Guide")).to_contain_text("Step 2 of 4")
         recorded = FakeTransport()
         drain(sessions, clock, live_reader(sessions, clock, recorded))
         assert recorded.requests == []
