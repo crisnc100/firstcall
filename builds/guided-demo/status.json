@@ -1,1 +1,1 @@
-{"x1":{"status":"filed","reason":"LOW docs wording: Surprise me is disabled, not hidden, during a run; no behaviour impact."}}
+{"x1":{"status":"deferred","reason":"LOW docs wording only: docs/board.md says the Rush hour picker hides during a run, but Surprise me stays visible and disabled. No behaviour impact; fix with the next Firstcall docs touch (industries PR)."}}
