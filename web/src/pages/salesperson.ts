@@ -70,7 +70,9 @@ export function nextSteps(lead: LeadDetail): HTMLElement | null {
   );
 }
 
-/** The one way into the mode: act as North's salesperson, then claim from North's pool. */
+/** The one way into the mode: act as North's salesperson, then claim from North's pool. The
+ * guide's claim step already says what to do, so a visitor who is the seller on the pool gets
+ * nothing more. */
 export function playPrompt(reset: () => void): HTMLElement | null {
   const demo = sandbox();
   const seller = demo?.cast.find((person) => person.email.startsWith("north.salesperson@"));
@@ -78,22 +80,17 @@ export function playPrompt(reset: () => void): HTMLElement | null {
   if (!demo || !seller || !team) return null;
   const acting = demo.viewer.id === seller.id;
   const onPool = window.location.pathname === "/pool" || window.location.pathname === `/pool/${team}`;
-  let action: HTMLElement;
+  if (acting && onPool) return null;
+  let parts: HTMLElement[];
   if (!acting) {
-    action = h("button", { class: "btn primary", text: "Play the salesperson", attrs: { type: "button" } });
+    const action = h("button", { class: "btn primary", text: "Play the salesperson", attrs: { type: "button" } });
     action.addEventListener("click", () => {
-      (action as HTMLButtonElement).disabled = true;
+      action.disabled = true;
       void switchPersona(seller.id, reset);
     });
-  } else if (!onPool) {
-    action = link(`/pool/${team}`, "Go to the North pool");
+    parts = [h("p", { text: `Act as ${seller.name}.` }), action];
   } else {
-    action = h("p", { class: "muted sm", text: "You're in the North pool now. Claim from the list." });
+    parts = [link(`/pool/${team}`, "Go to the North pool")];
   }
-  return h(
-    "section",
-    { class: "play", attrs: { "aria-label": "Play the salesperson" } },
-    h("p", { text: `${acting ? "You're" : "Act as"} ${seller.name}.` }),
-    action,
-  );
+  return h("section", { class: "play", attrs: { "aria-label": "Play the salesperson" } }, ...parts);
 }
