@@ -52,3 +52,18 @@ For each new pack:
 - **Report:** what you built, the commits, the tests you ran and their results (pass counts), and anything not done.
 
 Before your last commit, list each check, guard, rule or output you added or changed. For each, name every other path that reaches the same data or state (other entry points, early returns, feature switches, other callers, the same pattern elsewhere) and the code that consumes it. Mark each: applied; not needed, with the reason; or not handled. Fix what is inside this brief's scope and report the rest. Do this once and put the list in your report.
+
+## Exact commands you may run (anything else may be refused)
+
+- `uv sync`
+- `npm --prefix web ci`
+- `uv run firstcall record-industry --industry auto --budget 0.10`
+- `uv run firstcall record-industry --industry insurance --budget 0.10`
+- `FIRSTCALL_DATABASE_URL=postgresql+psycopg://cortega@localhost:5432/postgres PGTZ=UTC uv run pytest tests/test_industries.py tests/test_sandbox_industries.py tests/test_sandbox_industries_page.py -q`
+- `./verify.sh --step lint`
+- `./verify.sh --step secrets`
+- `npm --prefix web run build`
+- `git add -A`
+- `git commit -m "Auto dealer and Insurance agency packs"`
+
+Use the pack slugs `auto` and `insurance`. Make exactly one commit with the message above (no Claude-Session line needed), after every check passes. Never push.
