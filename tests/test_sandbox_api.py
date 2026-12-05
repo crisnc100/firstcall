@@ -347,7 +347,7 @@ def test_sandbox_seed_and_local_source_boundaries(
             assert team.business_hours == {
                 "days": list(WEEKDAYS),
                 "open": "00:00",
-                "close": "23:59",
+                "close": "23:59:59.999999",
             }
             assert all(team.escalation[key] == value for key, value in DEMO_MINUTES.items())
         assert db.scalar(select(func.count()).select_from(Agent).where(Agent.org_id == org)) == len(
