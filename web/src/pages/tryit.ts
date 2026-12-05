@@ -59,13 +59,13 @@ function fieldsLine(row: TrailRow): string {
 
 function whereLine(row: TrailRow): string {
   const team = row.team?.name;
-  const { item } = words();
+  const { item, person } = words();
   switch (row.status) {
     case "lead_created":
       if (team) return row.fields.item ? `New lead in the ${team} pool: ${row.fields.item} is a ${team} ${item}.` : `New lead in the ${team} pool.`;
       return `New lead in Unassigned: no ${item} was named, so no team owns it yet.`;
     case "attached":
-      return `Matched a buyer who wrote before, so it was added to their lead${team ? ` in ${team}` : " in Unassigned"}.`;
+      return `Matched a ${person} who wrote before, so it was added to their lead${team ? ` in ${team}` : " in Unassigned"}.`;
     case "not_a_lead":
       return `Read as ${categoryLabel(row.category).toLowerCase()}, so it went to the Not-a-lead tray, not the board.`;
     case "duplicate_content":

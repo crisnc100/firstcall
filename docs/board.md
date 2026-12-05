@@ -211,13 +211,36 @@ reverse proxy forwards. Any process refuses to start in beta when the model is l
 `FIRSTCALL_MODEL_KEY` is empty, unless `FIRSTCALL_MODEL_OFF` is set. The runbook is in the
 README's "Run the hosted beta".
 
-**Starting.** The start screen's **Try the demo** button posts to `POST /api/sandbox`. That
-builds a new company from `config/demo.yaml` with demo timing and an empty board, plus a
-cast: a salesperson and a team lead for each team, and one admin. The visitor starts as the
-salesperson of the `north` team. The server stores only a SHA-256 hash of a random 32-byte
+**Starting.** The start screen first asks the visitor to **Pick your business**: Home builder
+(picked by default) or Software (SaaS). **Try the demo** then posts to
+`POST /api/sandbox?industry=<slug>`. That builds a new company from the chosen industry pack
+in `config/industries/` with demo timing and an empty board, plus a cast: a salesperson and a
+team lead for each team, and one admin. The visitor starts as the salesperson of the pack's
+first team (North for Home builder, Small Business for Software). An unknown industry gets 400.
+The demo's industry is stored on its sandbox row, and `GET /api/sandbox` returns it with the
+company name, the first team and the pack's words for an item, several items and the person
+writing in (listing, listings, buyer for Home builder; product, products, prospect for
+Software). The server stores only a SHA-256 hash of a random 32-byte
 secret. The secret itself goes to the browser as the `__Host-firstcall_sandbox` cookie
 (HttpOnly, Secure, SameSite=Strict, lasting a day). Pressing the button again reuses a live
-demo. A cookie for a demo that is gone gets a new one, within the limits below.
+demo, whatever business is asked for. A cookie for a demo that is gone gets a new one, within
+the limits below.
+
+**Industry packs.** A pack is one file in `config/industries/`: its label, its words, and its
+world (the company, its teams and their items, its agents and its website form). The Home
+builder pack points at `config/demo.yaml` unchanged, because a recorded answer is keyed by the
+item and team lists it carries; any edit there makes the seed-11 recordings miss. Other packs
+write their world inline. The rules find an item by its name anywhere in a message, so a
+pack's item names are not plain words a person would write, and none sits inside another. A
+pack's website form reads the item from the field named after its own word for an item
+(`listing`, `product`), which is what the contact form sends.
+
+**Switching business.** Try it shows the demo's business and a **Switch business** button.
+It opens the choice of businesses; picking another one asks "Start over?" and says that this
+demo's leads, messages and claims are deleted. **Keep my demo** closes it with nothing
+changed. **Start over as ...** deletes the demo (`DELETE /api/sandbox`) and then opens a new
+one for the chosen business. If the delete fails, the demo is kept and the panel says so; if
+the new demo cannot open, the visitor lands on the start screen to try again.
 
 **Acting as someone.** The **Act as** menu in the page's menu switches the person the
 visitor acts as (`POST /api/sandbox/persona`). Every request then runs as the selected
@@ -250,7 +273,8 @@ short parts, so the board stays the main thing on screen:
   visitor who goes Back to replay a step is not pushed forward again. **Start over** on the
   last step replays the whole guide. The step is kept in the browser for that demo, so a
   reload or a switch of person keeps it, and a new demo starts at step 1. The step text
-  lives in `web/src/pages/tryit.ts` and names no industry.
+  lives in `web/src/pages/tryit.ts` and names no industry, apart from calling the scripted
+  day on the score step a homebuilding day.
 - **What happened** shows only the newest message in a line or two: who sent it and where
   it went, with a link to the lead. **See all** opens the full list described below.
 - **The tools** under it (**Rush hour**, **Send a sample lead**, **Write your own** and
@@ -260,41 +284,46 @@ short parts, so the board stays the main thing on screen:
 
 The visitor can send leads in three ways, with no CRM to connect:
 
-- **Rush hour** shows 29 buyer messages from the seed-11 eval set
-  (`web/src/rushhour.json`) as small cards: the buyer's name, the listing, the channel (the
-  website form, the only way into a demo) and the message. They mix listings, some with none
-  named (those go to Unassigned), buyers who write twice and one spam message. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
+- **Rush hour** shows the pack's own recorded messages as small cards: 29 buyer messages from
+  the seed-11 eval set for Home builder (`web/src/rushhour.json`), and 28 made-up prospect
+  messages for Software (`web/src/industries/saas/rushhour.json`). Each card shows the
+  person's name, the listing or product, the channel (the website form, the only way into a
+  demo) and the message. They mix items and teams, some with none named (those go to
+  Unassigned), people who write twice and spam; the Software cards also hold vendor pitches
+  and an existing customer, which go to the Not-a-lead tray. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
   and **Start rush hour** sends them over about 30 seconds at uneven gaps, byte for byte as
   recorded, like the samples below. The board and the panel refresh a few seconds after each
   one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
   4, so a pile left alone escalates while the visitor watches. While a run sends, the cards
-  are hidden and only its progress and **Stop** show. **Stop** cancels the rest. A
+  are hidden; its progress and **Stop** show, and **Surprise me** stays visible but disabled. **Stop** cancels the rest. A
   run keeps going while the visitor opens a lead, and ends if the page reloads. The cap of
   15 a run keeps one run far inside the demo's 200 messages, so the visitor can run it again.
 
-- **Send a sample lead** sends one of a few buyer messages from the seed-11 eval set
-  (`web/src/samples.json`), byte for byte. The first ones go to North, so the persona a demo
-  starts as can open them. The sandbox copies `config/demo.yaml` exactly, so
-  the model's recorded answer to that message is found and replayed: no model call, no cost,
-  and no paid read counted. In beta, live mode looks for a recorded answer before it calls
-  the model.
-- **The contact form** of a made-up Larkspur Realty site has a name, email, phone, message
-  and a listing menu drawn from the demo's own listings. A listing sends the lead to that
-  listing's team; no listing sends it to Unassigned. The live model reads what was typed,
+- **Send a sample lead** sends one of a few of the pack's recorded messages
+  (`web/src/samples.json` for Home builder, `web/src/industries/saas/samples.json` for
+  Software), byte for byte. The first three go to the pack's first team, so the persona a
+  demo starts as can open them. The sandbox copies the pack's world exactly, so the model's
+  recorded answer to that message is found and replayed: no model call, no cost, and no paid
+  read counted. In beta, live mode looks for a recorded answer before it calls the model. A
+  sample is never also a Rush hour card, since the second send would be a duplicate.
+- **The contact form** of the made-up company's site (Larkspur Realty, Cobaltline Software)
+  has a name, email, phone, message and a listing or product menu drawn from the demo's own
+  items. An item sends the lead to that item's team; none sends it to Unassigned. The live model reads what was typed,
   within the shared $1 a day cap, and the form says so in one line. Once the cap is reached,
   the rules read it alone, and only then the panel shows "Model limit reached. Try again
   tomorrow." A recorded answer spends nothing, so samples still replay after the cap.
 
-**Play the salesperson** is the guide's claim step. It acts as North's salesperson, the
-person a demo starts as; from anyone else its button switches to that person and opens
-North's pool. Once the visitor is North's salesperson and on North's pool, the step shows
+**Play the salesperson** is the guide's claim step. It acts as the first team's salesperson,
+the person a demo starts as; from anyone else its button switches to that person and opens
+that team's pool. Once the visitor is that salesperson and on that pool, the step shows
 only its text; on any other page it links to the pool. In a demo the waiting clock on each lead counts to the second (`0:48`), from
 the start of the lead's stay in its pool, which for a new lead is its arrival. The Late and
 Very late labels move with it, at the demo's 1.5 and 4 minutes. When the visitor claims a
 lead for the first time, the page says how long the claim took from arrival and how it
 sorts: "You claimed Connie Kent in 48 seconds: on time". On time is before the team's Late
 minute, late is from there to its Very late minute, and very late is after that. A lead the
-visitor owns then shows **What a salesperson does next**: contact the buyer, write down what
+visitor owns then shows **What a salesperson does next**: contact the buyer (the prospect, in
+a Software demo), write down what
 they want, and set the outcome. Each step is ticked once the lead records it (a logged
 contact, a note, an outcome other than owned), and each uses the lead page's own controls.
 
@@ -309,9 +338,10 @@ show only to a person the board lets see that lead or the tray.
 **Your demo's scorecard** (`GET /api/sandbox/scorecard`) counts the whole demo, whoever is
 selected: leads in, the median time from arrival to first claim, leads that reached a team and
 still have no owner, and escalations (each time a lead went late or very late). Leads in
-Unassigned are listed on their own line. Beside it, labelled as scripted, is the results
-page's day "Without a shared queue" (`web/src/front/replay-results.json`), measured the same
-way. A demo holds a handful of leads and the scripted day 385, so leads without an owner show
+Unassigned are listed on their own line. Beside it, labelled as scripted and as a
+homebuilding day, is the results page's day "Without a shared queue"
+(`web/src/front/replay-results.json`), measured the same way. It is the same day whichever
+business the visitor picked, and the note under the table says so. A demo holds a handful of leads and the scripted day 385, so leads without an owner show
 as a share of the leads that reached a team, and escalations as a number per lead, each with
 its raw count beneath. Above the table, **Your speed** shows the visitor's own first claims:
 how many, the fastest, the median, and how many were on time, with the late and very late
