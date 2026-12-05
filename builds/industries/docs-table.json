@@ -1,0 +1,220 @@
+{
+ "rows": [
+  {
+   "behavior": "Industry packs, pick and start, status, vocabulary",
+   "files": [
+    "config/industries/home.yaml",
+    "config/industries/saas.yaml",
+    "firstcall/corpus/industries.py",
+    "firstcall/db.py",
+    "migrations/versions/0016_sandbox_industry.py",
+    "firstcall/sandbox/sessions.py",
+    "firstcall/sandbox/routes.py",
+    "web/src/industries.json",
+    "web/src/industry.ts",
+    "web/src/pages/sandbox.ts",
+    "web/src/pages/salesperson.ts"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "Home builder pack points at config/demo.yaml unchanged",
+       "at": "config/industries/home.yaml:6"
+      },
+      {
+       "claim": "POST /api/sandbox?industry= ; unknown industry gets 400",
+       "at": "firstcall/sandbox/routes.py:216"
+      },
+      {
+       "claim": "a live demo is reused whatever business is asked for",
+       "at": "firstcall/sandbox/routes.py:213"
+      },
+      {
+       "claim": "industry stored on the sandbox row",
+       "at": "firstcall/sandbox/sessions.py:104"
+      },
+      {
+       "claim": "status returns industry, company name, first team and vocabulary",
+       "at": "firstcall/sandbox/routes.py:87"
+      },
+      {
+       "claim": "visitor starts as salesperson of the pack's first team",
+       "at": "firstcall/sandbox/sessions.py:85"
+      },
+      {
+       "claim": "Home vocabulary listing, listings, buyer",
+       "at": "config/industries/home.yaml:5"
+      },
+      {
+       "claim": "Software vocabulary product, products, prospect",
+       "at": "config/industries/saas.yaml:8"
+      },
+      {
+       "claim": "Pick your business on the start page",
+       "at": "web/src/pages/sandbox.ts:34"
+      }
+     ]
+    },
+    {
+     "path": "README.md",
+     "claims": [
+      {
+       "claim": "visitor picks a home builder or a software company",
+       "at": "web/src/industries.json:2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Switch business and Try it picker",
+   "files": [
+    "web/src/pages/tryit.ts",
+    "web/src/styles/app.css"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "Switch business button",
+       "at": "web/src/pages/tryit.ts:214"
+      },
+      {
+       "claim": "Keep my demo button",
+       "at": "web/src/pages/tryit.ts:220"
+      },
+      {
+       "claim": "Start over? text says leads, messages and claims are deleted",
+       "at": "web/src/pages/tryit.ts:230"
+      },
+      {
+       "claim": "Start over as <business> confirm button",
+       "at": "web/src/pages/tryit.ts:231"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Rush hour and samples per pack, vocabulary in copy",
+   "files": [
+    "web/src/industries/saas/rushhour.json",
+    "web/src/industries/saas/samples.json",
+    "web/src/pages/rushhour.ts"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "Surprise me is disabled while a run sends",
+       "at": "web/src/pages/rushhour.ts:202"
+      },
+      {
+       "claim": "samples and rush cards chosen per pack",
+       "at": "web/src/industry.ts:29"
+      },
+      {
+       "claim": "first samples name the first team's items",
+       "at": "firstcall/sandbox/routes.py:90"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Scorecard and results page label the scripted day as homebuilding",
+   "files": [
+    "web/src/pages/scorecard.ts",
+    "web/results.html"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "scripted column labelled a homebuilding day, same for every business",
+       "at": "web/src/pages/scorecard.ts:128"
+      },
+      {
+       "claim": "note under the table says it is the same whichever business",
+       "at": "web/src/pages/scorecard.ts:145"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Recording a pack",
+   "files": [
+    "firstcall/cli.py",
+    "firstcall/evaluation/model_eval.py",
+    "firstcall/model/synthetic.py"
+   ],
+   "docs": [
+    {
+     "path": "docs/rerecord.md",
+     "claims": [
+      {
+       "claim": "record-industry command with --budget capped at $0.25",
+       "at": "firstcall/cli.py:269"
+      },
+      {
+       "claim": "pack messages live in evals/gold/industries/<pack>/messages.jsonl",
+       "at": "firstcall/evaluation/model_eval.py:379"
+      },
+      {
+       "claim": "replays every message and errors if any is missing, up to three rounds",
+       "at": "firstcall/evaluation/model_eval.py:426"
+      },
+      {
+       "claim": "answers already recorded are reused at no cost",
+       "at": "firstcall/evaluation/model_eval.py:407"
+      },
+      {
+       "claim": "builds the demo on a throwaway database",
+       "at": "firstcall/evaluation/model_eval.py:404"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "behavior": "Stale-tab guard on delete and intake",
+   "files": [
+    "firstcall/sandbox/routes.py",
+    "web/src/api.ts"
+   ],
+   "docs": [
+    {
+     "path": "docs/board.md",
+     "claims": [
+      {
+       "claim": "X-Firstcall-Demo header carries the demo's expiry on DELETE and intake",
+       "at": "web/src/api.ts:254"
+      },
+      {
+       "claim": "mismatch answers 412 on delete",
+       "at": "firstcall/sandbox/routes.py:322"
+      },
+      {
+       "claim": "mismatch answers 412 on intake",
+       "at": "firstcall/sandbox/routes.py:336"
+      },
+      {
+       "claim": "no header means no check",
+       "at": "firstcall/sandbox/routes.py:65"
+      },
+      {
+       "claim": "page reloads onto the current demo on 412",
+       "at": "web/src/api.ts:287"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
