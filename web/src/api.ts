@@ -137,7 +137,20 @@ export interface Session {
   demo_timing: boolean;
 }
 
+/** The words a demo uses for what is sold, several of them, and the person writing in. */
+export interface Vocabulary {
+  item: string;
+  items: string;
+  person: string;
+}
+
 export interface Sandbox {
+  /** The industry pack the demo was seeded from, and its company and words. */
+  industry: string;
+  company: string;
+  vocabulary: Vocabulary;
+  /** The team whose salesperson the demo starts as. */
+  first_team: { slug: string; name: string };
   cast: User[];
   viewer: User;
   expires_at: string;

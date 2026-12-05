@@ -70,9 +70,13 @@ def _status(db: Session, row: SandboxSession) -> dict[str, Any]:
         for user in db.scalars(select(User).where(User.org_id == row.org_id).order_by(User.name))
     ]
     teams = db.scalars(select(Team).where(Team.org_id == row.org_id).order_by(Team.name))
+    pack = load_industries()[row.industry]
     return {
         "industry": row.industry,
-        "vocabulary": load_industries()[row.industry].vocabulary,
+        "company": pack.world.raw["org"]["name"],
+        "vocabulary": pack.vocabulary,
+        # The team whose salesperson the demo starts as, and whose items the first samples name.
+        "first_team": {key: pack.world.teams[0][key] for key in ("slug", "name")},
         "cast": people,
         "viewer": next(person for person in people if person["id"] == str(row.user_id)),
         "expires_at": expires_at(row).isoformat(),

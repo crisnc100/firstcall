@@ -1,9 +1,10 @@
-// Play the salesperson: the visitor claims leads as North's salesperson, sees how fast each
-// claim was, and is shown what a salesperson does next with the lead's own controls.
+// Play the salesperson: the visitor claims leads as the first team's salesperson, sees how fast
+// each claim was, and is shown what a salesperson does next with the lead's own controls.
 
 import { sandbox, session, type Lead, type LeadDetail } from "../api";
 import { h, link } from "../dom";
 import { secondsText } from "../format";
+import { words } from "../industry";
 import { demoDid } from "./guide";
 import { switchPersona } from "./sandbox";
 
@@ -63,19 +64,20 @@ export function nextSteps(lead: LeadDetail): HTMLElement | null {
     h(
       "ol",
       {},
-      step(contacted, "Contact the buyer.", "Call, text or email while they are still looking, then log it: a note that records Called, Texted or Emailed.", contacted || decided ? undefined : toForm),
+      step(contacted, `Contact the ${words().person}.`, "Call, text or email while they are still looking, then log it: a note that records Called, Texted or Emailed.", contacted || decided ? undefined : toForm),
       step(noted, "Write down what they want.", "A note keeps the next person up to date: budget, timing, what they asked."),
       step(decided, "Set the outcome.", "When you know, use Mark won, Mark lost or Move to nurture."),
     ),
   );
 }
 
-/** The one way into the mode: act as North's salesperson, then claim from North's pool. The
- * guide's claim step already says what to do, so a visitor who is the seller on the pool gets
- * nothing more. */
+/** The one way into the mode: act as the first team's salesperson, then claim from that team's
+ * pool. The guide's claim step already says what to do, so a visitor who is the seller on the
+ * pool gets nothing more. */
 export function playPrompt(reset: () => void): HTMLElement | null {
   const demo = sandbox();
-  const seller = demo?.cast.find((person) => person.email.startsWith("north.salesperson@"));
+  const first = demo?.first_team;
+  const seller = demo?.cast.find((person) => person.email.startsWith(`${first?.slug}.salesperson@`));
   const team = seller ? Object.keys(seller.teams)[0] : undefined;
   if (!demo || !seller || !team) return null;
   const acting = demo.viewer.id === seller.id;
@@ -90,7 +92,7 @@ export function playPrompt(reset: () => void): HTMLElement | null {
     });
     parts = [h("p", { text: `Act as ${seller.name}.` }), action];
   } else {
-    parts = [link(`/pool/${team}`, "Go to the North pool")];
+    parts = [link(`/pool/${team}`, `Go to the ${first?.name} pool`)];
   }
   return h("section", { class: "play", attrs: { "aria-label": "Play the salesperson" } }, ...parts);
 }

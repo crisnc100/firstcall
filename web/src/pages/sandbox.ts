@@ -1,9 +1,11 @@
 import { api, ApiError, loadSession, sandbox, serverNow } from "../api";
 import { h } from "../dom";
+import { picker, startDemo } from "../industry";
 import type { Cleanup } from "../router";
 
 export function sandboxStart(root: HTMLElement): Cleanup {
   document.title = "Try the demo · Firstcall";
+  const business = picker("business", "home");
   const button = h("button", { class: "btn primary", text: "Try the demo", attrs: { type: "button" } });
   const error = h("p", { class: "danger-text", attrs: { role: "alert" } });
   let active = true;
@@ -12,9 +14,7 @@ export function sandboxStart(root: HTMLElement): Cleanup {
     button.disabled = true;
     error.textContent = "";
     try {
-      await api("POST", "/sandbox");
-      const session = await loadSession();
-      if (!session) throw new Error("Allow cookies for this site to open your demo.");
+      if (!(await startDemo(business.value()))) throw new Error("Allow cookies for this site to open your demo.");
       if (active) window.location.replace("/pool");
     } catch (caught) {
       if (!active) return;
@@ -28,6 +28,13 @@ export function sandboxStart(root: HTMLElement): Cleanup {
       h("a", { class: "mark", text: "Firstcall", attrs: { href: "/" } }),
       h("h1", { text: "Try the demo" }),
       h("p", { text: "Open a private demo company, switch between its people, and use the board. Your demo expires after 24 hours." }),
+      h(
+        "section",
+        { class: "panel guide", attrs: { "aria-labelledby": "business-title" } },
+        h("h2", { text: "Pick your business", attrs: { id: "business-title" } }),
+        h("p", { class: "guide-line", text: "Your demo's leads, teams and products come from the business you pick. You can switch later; switching starts a fresh demo." }),
+        business.element,
+      ),
       button,
       error,
     ),
