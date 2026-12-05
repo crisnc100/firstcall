@@ -1,10 +1,13 @@
-// The visitor's own demo in four numbers, beside the scripted day without a shared queue.
-// Every number is either the visitor's own data or the labelled script; nothing else.
+// The visitor's own demo in four numbers, beside the scripted homebuilding day without a shared
+// queue. Every number is either the visitor's own data or the labelled script; nothing else.
+// The script is the same whichever business the visitor picked, so it is always labelled as a
+// homebuilding day and never presented as theirs.
 
 import { api, type Scorecard } from "../api";
 import withoutQueue from "../front/replay-results.json";
 import { h } from "../dom";
 import { secondsText } from "../format";
+import { words } from "../industry";
 import { poll, staleLine } from "../poller";
 import { duration, number, ownerGap, percent, perLead, withoutOwner } from "../scripted";
 
@@ -97,7 +100,7 @@ export function scorecardStrip(): { element: HTMLElement; stop: () => void } {
     );
     own.escalations.set(perLead(card.escalations, card.leads), `${number.format(card.escalations)} in all`);
     waiting.hidden = card.unassigned_waiting === 0;
-    waiting.textContent = `Plus ${number.format(card.unassigned_waiting)} in Unassigned: no listing was named, so they wait for someone to place them on a team.`;
+    waiting.textContent = `Plus ${number.format(card.unassigned_waiting)} in Unassigned: no ${words().item} was named, so they wait for someone to place them on a team.`;
   };
   const poller = poll(async () => draw(await api<Scorecard>("GET", "/sandbox/scorecard")), stale);
 
@@ -118,7 +121,12 @@ export function scorecardStrip(): { element: HTMLElement; stop: () => void } {
           {},
           h("th", { attrs: { scope: "col" } }, h("span", { class: "sr", text: "Measure" })),
           h("th", { text: "Your demo", attrs: { scope: "col" } }),
-          h("th", { text: "Without a shared queue (scripted)", attrs: { scope: "col" } }),
+          h(
+            "th",
+            { attrs: { scope: "col" } },
+            "Without a shared queue (scripted)",
+            h("span", { class: "raw", text: "A homebuilding day" }),
+          ),
         ),
       ),
       h(
@@ -134,7 +142,7 @@ export function scorecardStrip(): { element: HTMLElement; stop: () => void } {
     h(
       "p",
       { class: "muted sm", attrs: { id: "scorecard-note" } },
-      `Without an owner counts leads that reached a team. The small figures are the counts behind each rate. The scripted column is one made-up day of ${number.format(scripted.leads)} leads like these, where salespeople claim slowly and some leads are never claimed. Its numbers are script settings, not measurements of real teams. `,
+      `Without an owner counts leads that reached a team. The small figures are the counts behind each rate. The scripted column is one made-up homebuilding day of ${number.format(scripted.leads)} leads, the same whichever business you picked, where salespeople claim slowly and some leads are never claimed. Its numbers are script settings, not measurements of real teams. `,
       h("a", { text: "See the scripted day", attrs: { href: "/results" } }),
     ),
   );

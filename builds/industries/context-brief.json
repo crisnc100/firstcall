@@ -1,0 +1,14 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall's public demo was all homebuilding. A visitor now picks their business (Home builder or Software (SaaS)) and sees leads, teams and products from their own world, still at zero AI cost per visit.",
+  "mechanism": "config/industries/home.yaml points at config/demo.yaml unchanged; config/industries/saas.yaml is a made-up company (Cobaltline Software, 4 teams, 10 products). Migration 0016 adds `industry` to sandbox_sessions (default home). POST /api/sandbox?industry= seeds the chosen pack (400 on unknown; a live demo is returned as is); the starting persona is the pack's first team salesperson; the status returns industry, vocabulary, company name and first team. 36 made-up SaaS website-form messages with recorded model answers ship in the existing recordings file; `firstcall record-industry --industry <slug> --budget N` records one pack (capped at $0.25). The start page has a Pick your business picker (Home selected by default); Try it shows the business and a Switch business button that asks Start over? (locked while restarting) before DELETE then POST. Samples restart per demo. Guide, Try it, Rush hour, scorecard and next steps use the pack's words. The scorecard's scripted column is labelled a homebuilding day for every business; the results page says its scripted days are homebuilding. DELETE /api/sandbox and POST /api/sandbox/intake compare an X-Firstcall-Demo header (the demo's expiry string from the status) with the cookie's demo and answer 412 on mismatch; no header means no check; the page reloads onto the current demo on a 412 for /sandbox paths only.",
+  "decisions": "The picker sits on the start page rather than inside the guide, which keeps its 4 steps. Home's cards stay at web/src/rushhour.json and samples.json. The model reads two SaaS messages differently than written (a reseller as a vendor, a trial user's data question as support); they stay as recorded. One scripted homebuilding day stays the comparison, labelled. The stale-tab guard covers only delete and intake; other writes already name company-scoped ids.",
+  "readers": "README.md: visitors. docs/board.md: people running the demo. docs/rerecord.md: people recording packs. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Industry packs, picker, switching, vocabulary", "docs": ["docs/board.md", "README.md"]},
+    {"behavior": "Recording a pack", "docs": ["docs/rerecord.md"]},
+    {"behavior": "Stale-tab guard on delete and intake", "docs": ["docs/board.md"]}
+  ],
+  "untouchable": ["builds/industries/brief.md", "builds/industries/advisor.md", "builds/industries/advisor-brief.md", "builds/industries/advisor-prompt.md", "builds/guided-demo/**", "builds/play-salesperson/**", "builds/rush-hour/**", "builds/pr5/**", "builds/pr6a/**", "builds/pr6b/**", "builds/pr6c/**", "docs/build-log.md", "PRODUCT.md", "evals/**"]
+}

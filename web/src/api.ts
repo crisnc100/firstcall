@@ -137,7 +137,20 @@ export interface Session {
   demo_timing: boolean;
 }
 
+/** The words a demo uses for what is sold, several of them, and the person writing in. */
+export interface Vocabulary {
+  item: string;
+  items: string;
+  person: string;
+}
+
 export interface Sandbox {
+  /** The industry pack the demo was seeded from, and its company and words. */
+  industry: string;
+  company: string;
+  vocabulary: Vocabulary;
+  /** The team whose salesperson the demo starts as. */
+  first_team: { slug: string; name: string };
   cast: User[];
   viewer: User;
   expires_at: string;
@@ -229,11 +242,20 @@ function readClock(response: Response): void {
 
 /** A Blob (a voice memo) goes as the raw body, and fetch sends its own type as the
  * Content-Type; anything else goes as JSON. */
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(method: string, path: string, body?: unknown, demoId?: string): Promise<Response> {
   const headers: Record<string, string> = {};
   const raw = body instanceof Blob;
   if (body !== undefined && !raw) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = csrf;
+  // The two writes that act on the cookie's whole demo name the demo they were made for, so a
+  // tab left open on a replaced demo is refused instead of deleting or filling the new one.
+  // A caller that picked its body earlier passes that demo, since the current one may have
+  // been replaced since. The expiry goes as the status gave it: a Date would drop its
+  // microseconds.
+  const loaded = demoId ?? demo?.expires_at;
+  if (loaded && ((method === "DELETE" && path === "/sandbox") || (method === "POST" && path === "/sandbox/intake"))) {
+    headers["X-Firstcall-Demo"] = loaded;
+  }
   const response = await fetch(`/api${path}`, {
     method,
     headers,
@@ -253,16 +275,23 @@ async function detail(response: Response): Promise<string> {
   }
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let response = await send(method, path, body);
+/** `demoId` names the demo a sandbox write was made for (its expires_at, as given); without
+ * it the demo loaded now is used. */
+export async function api<T>(method: string, path: string, body?: unknown, demoId?: string): Promise<T> {
+  let response = await send(method, path, body, demoId);
   if (!beta && response.status === 403 && method !== "GET") {
     // The token may have rotated (a new sign-in in another tab); fetch it and try once more.
-    if (await loadSession()) response = await send(method, path, body);
+    if (await loadSession()) response = await send(method, path, body, demoId);
   }
   if (beta && response.status === 404 && current && !path.startsWith("/sandbox")) {
     const previous = current.user.id;
     const fresh = await loadSession().catch(() => undefined);
     if (fresh !== undefined && fresh?.user.id !== previous) onSessionChanged?.(fresh);
+  }
+  // 412 only ever means the demo this page loaded was replaced; 409 stays a lost claim race.
+  if (beta && response.status === 412 && path.startsWith("/sandbox")) {
+    const fresh = await loadSession().catch(() => undefined);
+    if (fresh !== undefined) onSessionChanged?.(fresh);
   }
   if (response.status === 401 && path !== "/session") {
     current = null;

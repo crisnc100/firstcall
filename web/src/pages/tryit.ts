@@ -1,13 +1,13 @@
-// The private demo's side panel: a guide that shows one step at a time, the latest thing that
-// happened to the visitor's messages, and the ways to send more, each opened on demand. The
-// CRM preview sits on a lead's own page.
+// The private demo's side panel: the business the demo is for, a guide that shows one step at
+// a time, the latest thing that happened to the visitor's messages, and the ways to send more,
+// each opened on demand. The CRM preview sits on a lead's own page.
 
 import { api, ApiError, MODEL_LIMIT, sandbox, session, type CrmRecord, type TrailRow } from "../api";
 import { announce, h, link, remember } from "../dom";
 import { shortTime } from "../format";
 import { categoryLabel } from "../labels";
+import { labelOf, picker, samples, startDemo, title, words } from "../industry";
 import { poll, staleLine } from "../poller";
-import samples from "../samples.json";
 import { demoDid, guide, type GuideStep } from "./guide";
 import { rushHour } from "./rushhour";
 import { playPrompt } from "./salesperson";
@@ -18,6 +18,23 @@ const REPEATS_KEY = "firstcall.repeats";
 // While a message waits to be read the trail looks again this often, up to a minute.
 const WAITING_MS = 2000;
 const WAITING_TRIES = 30;
+
+/** Which sample this demo sends next. It belongs to one demo, so a new demo, of the same
+ * business or another, starts with the pack's first sample, which lands in the pool of the
+ * person the demo starts as. */
+function nextSample(count: number): number {
+  const demo = sandbox();
+  const owner = `${demo?.industry ?? ""}:${demo?.expires_at ?? ""}`;
+  let next = 0;
+  try {
+    const saved = JSON.parse(remember(SAMPLE_KEY) ?? "null") as { demo?: unknown; next?: unknown } | null;
+    if (saved?.demo === owner && Number.isInteger(saved.next)) next = saved.next as number;
+  } catch {
+    // A damaged or older value starts the samples over.
+  }
+  remember(SAMPLE_KEY, JSON.stringify({ demo: owner, next: next + 1 }));
+  return next % count;
+}
 
 function repeats(): Record<string, number> {
   try {
@@ -52,19 +69,20 @@ function fieldsLine(row: TrailRow): string {
     ["Name", name],
     ["Phone", phone],
     ["Email", email],
-    ["Listing", item],
+    [title(words().item), item],
   ].map(([label, value]) => `${label}: ${value ?? "not found"}`);
   return found.join(" · ");
 }
 
 function whereLine(row: TrailRow): string {
   const team = row.team?.name;
+  const { item, person } = words();
   switch (row.status) {
     case "lead_created":
-      if (team) return row.fields.item ? `New lead in the ${team} pool: ${row.fields.item} is a ${team} listing.` : `New lead in the ${team} pool.`;
-      return "New lead in Unassigned: no listing was named, so no team owns it yet.";
+      if (team) return row.fields.item ? `New lead in the ${team} pool: ${row.fields.item} is a ${team} ${item}.` : `New lead in the ${team} pool.`;
+      return `New lead in Unassigned: no ${item} was named, so no team owns it yet.`;
     case "attached":
-      return `Matched a buyer who wrote before, so it was added to their lead${team ? ` in ${team}` : " in Unassigned"}.`;
+      return `Matched a ${person} who wrote before, so it was added to their lead${team ? ` in ${team}` : " in Unassigned"}.`;
     case "not_a_lead":
       return `Read as ${categoryLabel(row.category).toLowerCase()}, so it went to the Not-a-lead tray, not the board.`;
     case "duplicate_content":
@@ -115,8 +133,9 @@ function trailItem(row: TrailRow, again: number): HTMLElement {
 
 function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement {
   const demo = sandbox();
-  const listing = h("select", { attrs: { id: "contact-listing", name: "listing" } });
-  listing.add(new Option("No particular listing", ""));
+  const { item: itemWord } = words();
+  const listing = h("select", { attrs: { id: "contact-listing", name: itemWord } });
+  listing.add(new Option(`No particular ${itemWord}`, ""));
   const groups = new Map<string, HTMLOptGroupElement>();
   for (const item of demo?.listings ?? []) {
     let group = groups.get(item.team);
@@ -139,11 +158,11 @@ function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement
     "form",
     { class: "panel contact", attrs: { "aria-labelledby": "contact-title" } },
     h("h3", { text: "Contact us", attrs: { id: "contact-title" } }),
-    h("p", { class: "muted sm", text: "The form of a made-up Larkspur Realty site." }),
+    h("p", { class: "muted sm", text: `The form of a made-up ${demo?.company ?? "company"} site.` }),
     field("contact-name", "Name", name),
     field("contact-email", "Email", email),
     field("contact-phone", "Phone", phone),
-    field("contact-listing", "Listing", listing),
+    field("contact-listing", title(itemWord), listing),
     field("contact-message", "Message", message),
     send,
     h("p", {
@@ -160,10 +179,12 @@ function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement
       name: name.value.trim(),
       email: email.value.trim(),
       phone: phone.value.trim(),
-      listing: listing.value,
+      // The pack's site form reads the item from the field named after its own word.
+      [itemWord]: listing.value,
       message: message.value.trim(),
     };
-    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body)
+    // Sent for the demo whose items the form lists.
+    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body, demo?.expires_at)
       .then((sent) => onSent(sent.message_id, sent.status !== "received"))
       .catch((caught) => {
         error.textContent = caught instanceof ApiError ? caught.detail : "Couldn’t send. Try again.";
@@ -183,6 +204,83 @@ function latestItem(row: TrailRow): HTMLElement[] {
     h("p", { class: "who", text: who(row) }),
     h("p", { class: "latest-what" }, what, open ? " " : null, open),
   ];
+}
+
+/** The business the demo is for, and a way to switch. Switching deletes this demo and opens a
+ * new one, so it asks first. */
+function businessSwitch(reset: () => void): HTMLElement {
+  const now = sandbox()?.industry ?? "home";
+  const loaded = sandbox()?.expires_at;
+  const open = h("button", {
+    class: "btn secondary",
+    text: "Switch business",
+    attrs: { type: "button", "aria-controls": "business-switch", "aria-expanded": "false" },
+  });
+  const choice = picker("switch-business", now);
+  const warning = h("p", { class: "start-over" });
+  const confirm = h("button", { class: "btn primary", attrs: { type: "button" } });
+  const cancel = h("button", { class: "btn secondary", text: "Keep my demo", attrs: { type: "button" } });
+  const error = h("p", { class: "danger-text", attrs: { role: "alert" } });
+  const box = h("div", { class: "business-switch", attrs: { id: "business-switch" } }, choice.element, warning, h("div", { class: "line" }, confirm, cancel), error);
+  // Set from the confirm until the page leaves, so only one restart is ever in flight.
+  let busy = false;
+  const draw = (): void => {
+    const picked = choice.value();
+    const same = picked === now;
+    warning.textContent = same
+      ? "Pick another business to switch."
+      : `Start over? This demo's leads, messages and claims are deleted, and a new ${labelOf(picked)} demo opens.`;
+    confirm.textContent = same ? "Start over" : `Start over as ${labelOf(picked)}`;
+    confirm.disabled = same || busy;
+  };
+  const lock = (locked: boolean): void => {
+    busy = locked;
+    choice.element.disabled = locked;
+    cancel.disabled = locked;
+    open.disabled = locked;
+    draw();
+  };
+  const show = (shown: boolean): void => {
+    box.hidden = !shown;
+    open.setAttribute("aria-expanded", String(shown));
+    if (shown) draw();
+  };
+  open.addEventListener("click", () => show(box.hidden));
+  cancel.addEventListener("click", () => {
+    show(false);
+    open.focus();
+  });
+  choice.element.addEventListener("change", draw);
+  confirm.addEventListener("click", async () => {
+    if (busy) return;
+    // The choice is read once, here: the picker is locked from now on, but nothing after the
+    // confirm may change which business opens.
+    const target = choice.value();
+    if (target === now) return;
+    lock(true);
+    error.textContent = "";
+    try {
+      await api("DELETE", "/sandbox", undefined, loaded);
+    } catch (caught) {
+      // A demo that already ended needs no delete; any other failure keeps the demo as it is.
+      if (!(caught instanceof ApiError && caught.status === 404)) {
+        error.textContent = "Couldn’t switch. Your demo is unchanged; try again.";
+        lock(false);
+        return;
+      }
+    }
+    reset();
+    // The old demo is gone either way; if the new one could not open, the start page can.
+    const opened = await startDemo(target).catch(() => false);
+    window.location.replace(opened ? "/pool" : "/signin");
+  });
+  box.hidden = true;
+  return h(
+    "div",
+    { class: "business" },
+    h("p", { class: "business-now" }, "Business: ", h("strong", { text: labelOf(now) }), " ", open),
+    box,
+  );
 }
 
 // Which parts of the panel are open. They live here, not in the panel, so they stay as the
@@ -252,13 +350,14 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
   const sample = h("button", { class: "btn secondary", text: "Send a sample lead", attrs: { type: "button" } });
   const sampleError = h("p", { class: "danger-text", attrs: { role: "alert" } });
   sample.addEventListener("click", () => {
-    const index = Number(remember(SAMPLE_KEY) ?? "0") % samples.length;
-    remember(SAMPLE_KEY, String(index + 1));
+    const deck = samples();
+    const loaded = sandbox()?.expires_at;
+    const index = nextSample(deck.length);
     sample.disabled = true;
     sampleError.textContent = "";
     // Sent byte for byte as recorded, so the model's answer is found and replayed.
-    const body = new Blob([samples[index].body], { type: "application/json" });
-    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body)
+    const body = new Blob([deck[index].body], { type: "application/json" });
+    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body, loaded)
       .then((reply) => sent(reply.message_id, reply.status !== "received"))
       .catch((caught) => {
         sampleError.textContent = caught instanceof ApiError ? caught.detail : "Couldn’t send. Try again.";
@@ -297,7 +396,7 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
     },
     {
       title: "See your score",
-      line: "How fast you claimed, beside a scripted day with no shared queue.",
+      line: "How fast you claimed, beside a scripted homebuilding day with no shared queue.",
       body: () => [scorecard.element],
     },
   ];
@@ -346,6 +445,7 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
     "aside",
     { class: "tryit", attrs: { "aria-labelledby": "tryit-title" } },
     h("h2", { text: "Try it", attrs: { id: "tryit-title" } }),
+    businessSwitch(reset),
     flow.element,
     h(
       "section",
@@ -402,7 +502,7 @@ export function crmSection(leadId: string): HTMLElement[] {
             value(record.contact.phone),
             h("dt", { text: "Deal stage" }),
             value(record.deal.stage),
-            h("dt", { text: "Listing" }),
+            h("dt", { text: title(words().item) }),
             value(record.deal.listing),
             h("dt", { text: "Owner" }),
             value(record.deal.owner, "No owner yet"),

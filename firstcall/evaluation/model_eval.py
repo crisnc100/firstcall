@@ -25,7 +25,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from firstcall.core.model_read import FIELDS
 from firstcall.corpus.generate import GOLD_DIR, TWINS
-from firstcall.db import BudgetLedger, Lead, Message, ModelCall
+from firstcall.corpus.industries import load_industries
+from firstcall.db import BudgetLedger, Job, Lead, Message, ModelCall, Source
 from firstcall.evaluation.metrics import Rate
 from firstcall.evaluation.report import with_floors
 from firstcall.evaluation.run import (
@@ -40,12 +41,15 @@ from firstcall.evaluation.run import (
     score,
     throwaway_database,
 )
+from firstcall.intake.store import accept
 from firstcall.model.gateway import Gateway, GatewayConfig, ReplayMissError
 from firstcall.model.prices import Price
 from firstcall.model.recordings import Recordings
 from firstcall.model.synthetic import SyntheticIndex
 from firstcall.model.transport import Transport
+from firstcall.pipeline.jobs import run_one
 from firstcall.pipeline.model_read import UNREADABLE, ModelReader
+from firstcall.sandbox.sessions import create as create_sandbox
 
 RECORDINGS = REPO_ROOT / "evals" / "recordings"
 # Cheapest first: rules cost nothing, combined calls the model only where the rules missed,
@@ -366,5 +370,60 @@ def record(
         return spent
     raise RecordingIncompleteError(
         f"seed {seed}: some answers are still not recorded after {rounds} rounds "
+        f"(${spent:.4f} spent of ${run.budget_usd})"
+    )
+
+
+def industry_messages(slug: str) -> list[dict[str, Any]]:
+    """An industry pack's made-up site-form messages, the ones its demo cards send."""
+    return load_jsonl(GOLD_DIR / "industries" / slug / "messages.jsonl")
+
+
+def _run_industry(sessions: sessionmaker[Session], slug: str, reader: ModelReader) -> None:
+    """Send every message of a pack into a demo seeded as the beta seeds one, so each request
+    carries the same item and team lists, and so the same key, as the visitor's will."""
+    clock = FixedClock()
+    with sessions.begin() as db:
+        row, _ = create_sandbox(db, load_industries()[slug], clock.now(), lambda: True)
+        source = db.scalars(
+            select(Source).where(Source.org_id == row.org_id, Source.kind == "form")
+        ).one()
+    for message in industry_messages(slug):
+        accept(sessions, source, message["body"].encode(), message["content_type"], {})
+        while run_one(sessions, clock, reader=reader):
+            pass
+    with sessions() as db:
+        failed = db.scalars(select(Job.last_error).where(Job.state != "done")).all()
+    for error in failed:
+        if (error or "").startswith(ReplayMissError.__name__):
+            raise ReplayMissError(f"industry {slug}: {error}")
+    if failed:
+        raise RuntimeError(f"industry {slug}: {failed[0]}")
+
+
+def record_industry(slug: str, server_url: str, run: ModelRun, rounds: int = 3) -> Decimal:
+    """Record an answer for every message of an industry pack under the run budget, then
+    replay them all to show none is missing. Returns the spend from the ledger. Answers
+    already recorded are reused at no cost, so a rerun pays only for what is missing."""
+    spent = Decimal(0)
+    for _ in range(rounds):
+        left = run.budget_usd - spent
+        if left <= 0:
+            break
+        with throwaway_database(server_url) as sessions:
+            reader = ModelReader(_gateway(sessions, replace(run, mode="record"), left), ALL_MODEL)
+            _run_industry(sessions, slug, reader)
+            spent += _spent(sessions)
+        try:
+            with throwaway_database(server_url) as sessions:
+                replay = ModelReader(
+                    _gateway(sessions, replace(run, mode="replay"), Decimal(0)), ALL_MODEL
+                )
+                _run_industry(sessions, slug, replay)
+        except ReplayMissError:
+            continue
+        return spent
+    raise RecordingIncompleteError(
+        f"industry {slug}: some answers are still not recorded after {rounds} rounds "
         f"(${spent:.4f} spent of ${run.budget_usd})"
     )

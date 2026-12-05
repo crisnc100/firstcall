@@ -1897,3 +1897,71 @@ tr.inactive th {
 .next-steps li.done > strong {
   text-decoration: line-through;
 }
+
+/* Pick your business: the start page's first step, and the switch at the top of Try it. Each
+   business is a radio row whose label carries its name and a line about it. */
+.business-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.business-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.business-option input {
+  margin-top: 2px;
+  flex: none;
+}
+.business-option label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.business-option label .muted {
+  font-weight: 400;
+}
+.signin .guide {
+  margin: var(--s4) 0;
+}
+.signin .guide h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.business-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  margin: 0 0 var(--s3);
+}
+.business-switch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+  padding: var(--s4);
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+.business-switch[hidden] {
+  display: none;
+}
+.business-switch .start-over {
+  margin: 0;
+  font-weight: 600;
+}
+.business-switch .business-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* The scripted column's "A homebuilding day" reads as a note under its header, not part of it. */
+.scorecard th .raw {
+  margin-top: 2px;
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}

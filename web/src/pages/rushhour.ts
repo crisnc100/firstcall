@@ -1,11 +1,11 @@
-// Rush hour: the visitor picks buyer messages from the seed-11 eval set and they arrive over
-// about half a minute, as on a busy morning. The run lives at module level, so it keeps going
-// while the visitor opens a lead to claim it and the panel is drawn again.
+// Rush hour: the visitor picks recorded messages from their business's pack and they arrive
+// over about half a minute, as on a busy morning. The run lives at module level, so it keeps
+// going while the visitor opens a lead to claim it and the panel is drawn again.
 
-import { api, ApiError } from "../api";
+import { api, ApiError, sandbox } from "../api";
 import { announce, h } from "../dom";
+import { rushCards, words } from "../industry";
 import { refreshAll } from "../poller";
-import cards from "../rushhour.json";
 
 // One run stays far inside a demo's 200 messages, so the visitor can run it again.
 export const RUN_LIMIT = 15;
@@ -18,13 +18,15 @@ interface Card {
   id: string;
   body: string;
   name: string;
-  listing: string;
+  item: string;
   message: string;
 }
 
 type Sent = (id: string, repeat: boolean) => void;
 
 interface Run {
+  /** The demo the cards were picked for, as its status gave its expiry. Every send names it. */
+  demo: string;
   total: number;
   arrived: number;
   settled: number;
@@ -33,10 +35,17 @@ interface Run {
   error: string;
 }
 
-const deck: Card[] = cards.map(({ id, body }) => {
-  const fields = JSON.parse(body) as Record<string, string>;
-  return { id, body, name: fields.name, listing: fields.listing, message: fields.message };
-});
+// Built on first use: the demo's business is known only once its session has loaded, and a
+// switch of business reloads the page, so one deck serves the whole page.
+let cached: Card[] | null = null;
+
+function deck(): Card[] {
+  cached ??= rushCards().map(({ id, body }) => {
+    const fields = JSON.parse(body) as Record<string, string>;
+    return { id, body, name: fields.name, item: fields[words().item] ?? "", message: fields.message };
+  });
+  return cached;
+}
 const picked = new Set<string>();
 const sentIds = new Set<string>();
 const watchers = new Set<{ draw: () => void; sent: Sent }>();
@@ -78,7 +87,7 @@ function end(current: Run, state: "done" | "stopped", error = ""): void {
 function send(current: Run, card: Card): void {
   // Sent byte for byte as recorded, so the model's answer is found and replayed.
   const body = new Blob([card.body], { type: "application/json" });
-  void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body)
+  void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body, current.demo)
     .then((reply) => {
       current.arrived += 1;
       sentIds.add(card.id);
@@ -96,10 +105,12 @@ function send(current: Run, card: Card): void {
 }
 
 function start(): void {
-  const chosen = deck.filter((card) => picked.has(card.id)).slice(0, RUN_LIMIT);
+  const chosen = deck().filter((card) => picked.has(card.id)).slice(0, RUN_LIMIT);
   if (!chosen.length || run?.state === "running") return;
   picked.clear();
-  const current: Run = { total: chosen.length, arrived: 0, settled: 0, timers: [], state: "running", error: "" };
+  const demo = sandbox()?.expires_at;
+  if (!demo) return;
+  const current: Run = { demo, total: chosen.length, arrived: 0, settled: 0, timers: [], state: "running", error: "" };
   run = current;
   const times = arrivals(chosen.length);
   current.timers = chosen.map((card, index) => window.setTimeout(() => send(current, card), times[index]));
@@ -108,7 +119,7 @@ function start(): void {
 }
 
 function surprise(): void {
-  const shuffled = [...deck];
+  const shuffled = [...deck()];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const other = Math.floor(Math.random() * (index + 1));
     [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
@@ -146,7 +157,7 @@ function cardItem(card: Card): { item: HTMLElement; draw: (busy: boolean) => voi
       { attrs: { for: id } },
       h("span", { class: "rush-name", text: card.name }),
       stamp,
-      h("span", { class: "print", text: `${card.listing || "No listing named"} · Website form` }),
+      h("span", { class: "print", text: `${card.item || `No ${words().item} named`} · Website form` }),
       h("span", { class: "rush-snippet", text: card.message }),
     ),
   );
@@ -158,6 +169,13 @@ function cardItem(card: Card): { item: HTMLElement; draw: (busy: boolean) => voi
       stamp.hidden = !sentIds.has(card.id);
     },
   };
+}
+
+/** Stop a run's pending sends. Called when the page's demo changes, since the run's cards were
+ * picked for the demo it started in. */
+export function endRush(): void {
+  if (run) end(run, "stopped");
+  changed();
 }
 
 /** The Rush hour button and the section it opens. */
@@ -172,7 +190,7 @@ export function rushHour(sent: Sent): { button: HTMLElement; section: HTMLElemen
   const halt = h("button", { class: "btn secondary", text: "Stop", attrs: { type: "button" } });
   const status = h("p", { class: "muted sm", attrs: { role: "status" } });
   const error = h("p", { class: "danger-text", attrs: { role: "alert" } });
-  const rows = deck.map(cardItem);
+  const rows = deck().map(cardItem);
   const list = h(
     "ul",
     { class: "list-plain rush-cards", attrs: { "aria-label": "Incoming leads to pick" } },

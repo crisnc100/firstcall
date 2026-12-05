@@ -13,7 +13,8 @@ message and the answer schema. Changing any of them makes the old answers miss:
 
 - the system prompt or the user message template (`firstcall/model/prompts.py`);
 - the answer schema (`firstcall/core/model_read.py`), including the org's item or team
-  lists in `config/demo.yaml`, which the schema and the user message carry;
+  lists in `config/demo.yaml` or an industry pack in `config/industries/`, which the schema
+  and the user message carry;
 - how an email is shown to the model (`intake_text` in `firstcall/pipeline/model_read.py`),
   or the rules read's body text it includes;
 - a corpus message or clean twin (a gold change, logged in `evals/gold/CHANGELOG.md`);
@@ -63,6 +64,29 @@ $0.00022 at $0.10 and $0.50 per million. A seed is 500 messages plus its clean t
 seed costs about $0.12. By the budget ledger, seeds 7, 11 and 13 measured $0.1147, $0.1155
 and $0.1155. The reports' "Calls and cost" tables give each run's calls, tokens and spend from
 the call log.
+
+## Recording an industry pack
+
+The demo's industry packs (`config/industries/`) each have made-up website-form messages in
+`evals/gold/industries/<pack>/messages.jsonl`; their Rush hour cards and samples are drawn from
+them. The Home builder pack has none of its own: its cards come from seed 11. In beta a message
+with no recorded answer is a paid live call, so every message of a pack must have one. Record a
+pack with:
+
+```bash
+set -a; . ./.env; set +a
+uv run firstcall record-industry --industry saas --budget 0.10
+```
+
+It builds a demo for the pack the way the beta does, on a throwaway database, so each request
+carries the same item and team lists as a visitor's. It sends every message to the model once,
+model-only, and saves each answer to the message recordings file above. It then replays every
+message in a fresh demo and stops with an error if any answer is missing, after up to three
+rounds. `--budget` is at most $0.25 for one pack. A pack's 36 messages cost under $0.01 (36 at the per-message price above); an
+answer already recorded is reused at no cost.
+
+Record a pack again after changing its items, teams or messages. An old answer that no longer
+matches is never read, but it stays in the file.
 
 ## Recording the note eval
 

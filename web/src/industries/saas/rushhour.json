@@ -1,0 +1,114 @@
+[
+  {
+    "id": "saas-001",
+    "body": "{\"name\": \"Maya Ellison\", \"phone\": \"917-555-0142\", \"email\": \"maya@brightloafbakery.example\", \"product\": \"Pocketdesk Starter\", \"message\": \"We're a bakery with four staff. Is there a free trial of Pocketdesk Starter before we pay?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-004",
+    "body": "{\"name\": \"Sam Torres\", \"phone\": \"\", \"email\": \"sam@torresplumbing.example\", \"product\": \"pocketdesk plus\", \"message\": \"Looking to move our six techs off spreadsheets. Can someone walk me through Pocketdesk Plus?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-006",
+    "body": "{\"name\": \"Jonah Price\", \"phone\": \"646.555.0177\", \"email\": \"\", \"product\": \"Pocketdesk Starter\", \"message\": \"Started the Pocketdesk Starter trial yesterday. What happens to my data when it ends?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-007",
+    "body": "{\"name\": \"Priyanka Rao\", \"phone\": \"312-555-0124\", \"email\": \"priyanka.rao@harborlinelogistics.example\", \"product\": \"Pocketdesk Business\", \"message\": \"We have about 120 seats across three offices. Can we get a demo of Pocketdesk Business next week?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-009",
+    "body": "{\"name\": \"Ana Whitfield\", \"phone\": \"(773) 555-0158\", \"email\": \"ana.w@postnet.example\", \"product\": \"Tallybook Billing\", \"message\": \"We sell monthly and annual plans. Can Tallybook Billing handle prorated upgrades?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-011",
+    "body": "{\"name\": \"Carmen Diaz\", \"phone\": \"\", \"email\": \"carmen.diaz@letterbox.example\", \"product\": \"Pocketdesk Business\", \"message\": \"Our trial of Pocketdesk Business ends Friday. Can someone help us set up single sign-on before we buy 80 seats?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-012",
+    "body": "{\"name\": \"Tom Becker\", \"phone\": \"312.555.0139\", \"email\": \"tbecker@ridgeviewschools.example\", \"product\": \"\", \"message\": \"Comparing schedulers for our school district. Is Relay Scheduler priced per seat or per site?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-013",
+    "body": "{\"name\": \"Grace Liu\", \"phone\": \"212-555-0186\", \"email\": \"grace.liu@harrowgatefinancial.example\", \"product\": \"Sentinel Audit Suite\", \"message\": \"We need audit evidence collection for 4,000 employees. Can we book a security review call for Sentinel Audit Suite?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-015",
+    "body": "{\"name\": \"Ines Moreau\", \"phone\": \"(617) 555-0193\", \"email\": \"\", \"product\": \"Keystone Data Hub\", \"message\": \"Please send pricing for Keystone Data Hub, about 1,500 seats on a three-year term.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-016",
+    "body": "{\"name\": \"David Kim\", \"phone\": \"2125550147\", \"email\": \"david.kim@inbox.example\", \"product\": \"sentinel audit suite\", \"message\": \"Our procurement team needs a vendor security questionnaire answered before a Sentinel Audit Suite pilot.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-017",
+    "body": "{\"name\": \"Osei Mensah\", \"phone\": \"\", \"email\": \"osei.mensah@larchfieldgroup.example\", \"product\": \"Keystone Data Hub\", \"message\": \"Nadia Brooks from Clearpath Advisory here, writing on behalf of my client, Osei Mensah. They want a demo of Keystone Data Hub for about 900 users.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-018",
+    "body": "{\"name\": \"Felix Romero\", \"phone\": \"415-555-0126\", \"email\": \"felix@loopstackdev.example\", \"product\": \"Bridgeworks API\", \"message\": \"We're an agency building integrations for clients. What are the rate limits on Bridgeworks API, and is there a partner tier?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-020",
+    "body": "{\"name\": \"Owen Carter\", \"phone\": \"(503) 555-0172\", \"email\": \"\", \"product\": \"bridgeworks api\", \"message\": \"We want to resell Bridgeworks API to our hosting customers. Who handles reseller agreements?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-021",
+    "body": "{\"name\": \"Lila Moss\", \"phone\": \"4155550188\", \"email\": \"lila.moss@postnet.example\", \"product\": \"Bridgeworks Connectors\", \"message\": \"Do Bridgeworks Connectors sync both ways? We need two-way sync for 30,000 records.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-022",
+    "body": "{\"name\": \"Kara Jensen\", \"phone\": \"718-555-0151\", \"email\": \"kara.jensen@inbox.example\", \"product\": \"\", \"message\": \"What does your pricing look like for a team of 25?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-024",
+    "body": "{\"name\": \"Sofia Reyes\", \"phone\": \"(305) 555-0164\", \"email\": \"\", \"product\": \"\", \"message\": \"Can someone call me? I'm not sure which plan fits a 10-person firm.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-025",
+    "body": "{\"name\": \"Peter Vance\", \"phone\": \"\", \"email\": \"p.vance@letterbox.example\", \"product\": \"\", \"message\": \"Is there a free trial, and do I need a credit card to start it?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-026",
+    "body": "{\"name\": \"Amira Haddad\", \"phone\": \"9175550129\", \"email\": \"amira.haddad@mailbox.example\", \"product\": \"\", \"message\": \"We're moving off our current tool by the end of the quarter. What do you offer for onboarding help?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-027",
+    "body": "{\"name\": \"Maya Ellison\", \"phone\": \"\", \"email\": \"maya@brightloafbakery.example\", \"product\": \"Pocketdesk Starter\", \"message\": \"Following up: we'd like to add a fifth seat to Pocketdesk Starter. Is that a different price?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-028",
+    "body": "{\"name\": \"Priyanka Rao\", \"phone\": \"3125550124\", \"email\": \"\", \"product\": \"\", \"message\": \"Also, can the demo cover how admins add and remove seats? Thanks.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-029",
+    "body": "{\"name\": \"Kara Jensen\", \"phone\": \"(718) 555-0151\", \"email\": \"\", \"product\": \"\", \"message\": \"Sorry, I meant 25 seats, mostly part-time staff. Is there a monthly option?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-030",
+    "body": "{\"name\": \"Leslie Moon\", \"phone\": \"\", \"email\": \"winner@prize-center.example\", \"product\": \"\", \"message\": \"Congratulations! Your business has been selected for a free gift card. Click to claim.\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-031",
+    "body": "{\"name\": \"Get More Traffic\", \"phone\": \"\", \"email\": \"boost@trafficwave.example\", \"product\": \"\", \"message\": \"Rank first on every search engine in 30 days. Guaranteed results.\", \"website\": \"http://trafficwave.example\"}"
+  },
+  {
+    "id": "saas-032",
+    "body": "{\"name\": \"Jordan Blake\", \"phone\": \"\", \"email\": \"jordan@leadsurgeagency.example\", \"product\": \"\", \"message\": \"Hi team, we help software companies triple their demo bookings with outbound email. Can I send over our rate card?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-033",
+    "body": "{\"name\": \"Mina Patel\", \"phone\": \"6465550198\", \"email\": \"mina@pixelpeakstudio.example\", \"product\": \"\", \"message\": \"We make product onboarding videos for software companies. Open to a 15-minute call to see our portfolio?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-034",
+    "body": "{\"name\": \"Gary Stone\", \"phone\": \"\", \"email\": \"gary.stone@inbox.example\", \"product\": \"Pocketdesk Plus\", \"message\": \"I'm already a customer and can't export my reports from Pocketdesk Plus. Who do I contact?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-035",
+    "body": "{\"name\": \"Hannah Brandt\", \"phone\": \"212.555.0115\", \"email\": \"hannah.brandt@ostrandlabs.example\", \"product\": \"\", \"message\": \"Evaluating audit tools ahead of our certification renewal. Does Sentinel Audit Suite cover it?\", \"website\": \"\"}"
+  },
+  {
+    "id": "saas-036",
+    "body": "{\"name\": \"Noah Fischer\", \"phone\": \"\", \"email\": \"noah.fischer@postnet.example\", \"product\": \"Relay Scheduler\", \"message\": \"Can Relay Scheduler send text reminders to patients? We have 40 providers.\", \"website\": \"\"}"
+  }
+]

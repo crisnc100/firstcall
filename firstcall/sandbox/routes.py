@@ -22,7 +22,7 @@ from firstcall.board.leads import team_thresholds, visible
 from firstcall.board.tray import may_see_tray
 from firstcall.core.access import Viewer
 from firstcall.core.clock import Clock
-from firstcall.corpus.world import load_world
+from firstcall.corpus.industries import DEFAULT_INDUSTRY, load_industries
 from firstcall.db import (
     WORKING_STATUSES,
     Lead,
@@ -51,6 +51,18 @@ MAX_MESSAGES = 200
 SITE_FORM = "site-form"
 JSON_TYPE = "application/json"
 TRAIL_LIMIT = 20
+# The page sends the expiry of the demo it loaded, exactly as the status gave it, on the two
+# writes that act on the cookie's demo as a whole. Another tab may have replaced that demo
+# since, and the shared cookie would then point these writes at the new one.
+DEMO_HEADER = "X-Firstcall-Demo"
+STALE_DEMO = "This demo was replaced in another tab."
+
+
+def _same_demo(headers: Any, row: SandboxSession) -> bool:
+    """False only when the page named a different demo; a request without the header is not
+    checked."""
+    loaded = headers.get(DEMO_HEADER)
+    return loaded is None or loaded == expires_at(row).isoformat()
 
 
 class Persona(BaseModel):
@@ -70,7 +82,13 @@ def _status(db: Session, row: SandboxSession) -> dict[str, Any]:
         for user in db.scalars(select(User).where(User.org_id == row.org_id).order_by(User.name))
     ]
     teams = db.scalars(select(Team).where(Team.org_id == row.org_id).order_by(Team.name))
+    pack = load_industries()[row.industry]
     return {
+        "industry": row.industry,
+        "company": pack.world.raw["org"]["name"],
+        "vocabulary": pack.vocabulary,
+        # The team whose salesperson the demo starts as, and whose items the first samples name.
+        "first_team": {key: pack.world.teams[0][key] for key in ("slug", "name")},
         "cast": people,
         "viewer": next(person for person in people if person["id"] == str(row.user_id)),
         "expires_at": expires_at(row).isoformat(),
@@ -184,11 +202,18 @@ def sandbox_router(
     per_source: RateLimiter,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/sandbox")
-    world = load_world()
+    packs = load_industries()
     creation = RateLimiter(10, monotonic, window=3600)
 
     @router.post("")
-    def start(request: Request, response: Response) -> dict[str, Any]:
+    def start(
+        request: Request, response: Response, industry: str = DEFAULT_INDUSTRY
+    ) -> dict[str, Any]:
+        # A live demo is returned as it is, whatever was asked: switching business is a
+        # delete first, so a stray second start never wipes the visitor's demo.
+        pack = packs.get(industry)
+        if pack is None:
+            raise HTTPException(400, "unknown industry")
         address = client_ip(request)
         token = None
         try:
@@ -196,7 +221,7 @@ def sandbox_router(
                 now = clock.now()
                 row = find_live(db, request.cookies.get(COOKIE), clock)
                 if row is None:
-                    row, token = create(db, world, now, lambda: creation.allow(address))
+                    row, token = create(db, pack, now, lambda: creation.allow(address))
                 result = _status(db, row)
         except CreationRefusedError as denied:
             raise HTTPException(denied.status, denied.detail) from denied
@@ -293,6 +318,8 @@ def sandbox_router(
         with sessions.begin() as db:
             row = find_live(db, request.cookies.get(COOKIE), clock, lock="update")
             if row is not None:
+                if not _same_demo(request.headers, row):
+                    raise HTTPException(412, STALE_DEMO)
                 row.ended_at = clock.now()
         if row is None:
             raise HTTPException(404, "not found")
@@ -305,6 +332,8 @@ def sandbox_router(
             # Intake holds the session row through the count and insert, including across APIs.
             row = find_live(db, token, clock, lock="update")
             if row is not None:
+                if not _same_demo(headers, row):
+                    raise HTTPException(412, STALE_DEMO)
                 source = db.scalar(
                     select(Source).where(Source.org_id == row.org_id, Source.slug == slug)
                 )
