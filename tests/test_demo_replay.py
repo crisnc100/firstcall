@@ -125,7 +125,7 @@ def clock_minutes(start: datetime, end: datetime, zone: str) -> float:
     seconds = 0.0
     while day <= final:
         opening = datetime.combine(day, local_time(0), local).astimezone(UTC)
-        closing = datetime.combine(day, local_time(23, 59), local).astimezone(UTC)
+        closing = datetime.combine(day, local_time(23, 59, 59, 999999), local).astimezone(UTC)
         seconds += max(0.0, (min(end, closing) - max(start, opening)).total_seconds())
         day += timedelta(days=1)
     return round(seconds / 60, 2)

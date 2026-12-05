@@ -68,7 +68,7 @@ for the public page. Build the web pages again to see them.
 
 For a signed-in demo on a fresh local database, run `uv run alembic upgrade head`, then
 `uv run firstcall seed --demo-timing`.
-This gives that company short timers and opening hours from 00:00 to 23:59 every day. Team
+This gives that company short timers and keeps it open all day, every day. Team
 leads are alerted at 1½ business minutes and admins at 4. The app displays **Demo timing**.
 To fill the empty company with a scripted day, run
 `uv run firstcall demo replay --company larkspur --script config/replay.yaml`. This keeps the
