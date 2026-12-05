@@ -56,7 +56,7 @@ export function labelOf(slug: string): string {
 }
 
 /** The businesses to pick from, as radio buttons; the chosen one is read back with value(). */
-export function picker(name: string, chosen: string): { element: HTMLElement; value: () => string } {
+export function picker(name: string, chosen: string): { element: HTMLFieldSetElement; value: () => string } {
   const options = industries.map((industry) => {
     const id = `${name}-${industry.slug}`;
     const radio = h("input", { attrs: { type: "radio", name, id, value: industry.slug } });

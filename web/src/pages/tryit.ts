@@ -19,6 +19,23 @@ const REPEATS_KEY = "firstcall.repeats";
 const WAITING_MS = 2000;
 const WAITING_TRIES = 30;
 
+/** Which sample this demo sends next. It belongs to one demo, so a new demo, of the same
+ * business or another, starts with the pack's first sample, which lands in the pool of the
+ * person the demo starts as. */
+function nextSample(count: number): number {
+  const demo = sandbox();
+  const owner = `${demo?.industry ?? ""}:${demo?.expires_at ?? ""}`;
+  let next = 0;
+  try {
+    const saved = JSON.parse(remember(SAMPLE_KEY) ?? "null") as { demo?: unknown; next?: unknown } | null;
+    if (saved?.demo === owner && Number.isInteger(saved.next)) next = saved.next as number;
+  } catch {
+    // A damaged or older value starts the samples over.
+  }
+  remember(SAMPLE_KEY, JSON.stringify({ demo: owner, next: next + 1 }));
+  return next % count;
+}
+
 function repeats(): Record<string, number> {
   try {
     return JSON.parse(remember(REPEATS_KEY) ?? "{}") as Record<string, number>;
@@ -203,6 +220,8 @@ function businessSwitch(reset: () => void): HTMLElement {
   const cancel = h("button", { class: "btn secondary", text: "Keep my demo", attrs: { type: "button" } });
   const error = h("p", { class: "danger-text", attrs: { role: "alert" } });
   const box = h("div", { class: "business-switch", attrs: { id: "business-switch" } }, choice.element, warning, h("div", { class: "line" }, confirm, cancel), error);
+  // Set from the confirm until the page leaves, so only one restart is ever in flight.
+  let busy = false;
   const draw = (): void => {
     const picked = choice.value();
     const same = picked === now;
@@ -210,7 +229,14 @@ function businessSwitch(reset: () => void): HTMLElement {
       ? "Pick another business to switch."
       : `Start over? This demo's leads, messages and claims are deleted, and a new ${labelOf(picked)} demo opens.`;
     confirm.textContent = same ? "Start over" : `Start over as ${labelOf(picked)}`;
-    confirm.disabled = same;
+    confirm.disabled = same || busy;
+  };
+  const lock = (locked: boolean): void => {
+    busy = locked;
+    choice.element.disabled = locked;
+    cancel.disabled = locked;
+    open.disabled = locked;
+    draw();
   };
   const show = (shown: boolean): void => {
     box.hidden = !shown;
@@ -224,8 +250,12 @@ function businessSwitch(reset: () => void): HTMLElement {
   });
   choice.element.addEventListener("change", draw);
   confirm.addEventListener("click", async () => {
-    confirm.disabled = true;
-    cancel.disabled = true;
+    if (busy) return;
+    // The choice is read once, here: the picker is locked from now on, but nothing after the
+    // confirm may change which business opens.
+    const target = choice.value();
+    if (target === now) return;
+    lock(true);
     error.textContent = "";
     try {
       await api("DELETE", "/sandbox");
@@ -233,14 +263,13 @@ function businessSwitch(reset: () => void): HTMLElement {
       // A demo that already ended needs no delete; any other failure keeps the demo as it is.
       if (!(caught instanceof ApiError && caught.status === 404)) {
         error.textContent = "Couldn’t switch. Your demo is unchanged; try again.";
-        confirm.disabled = false;
-        cancel.disabled = false;
+        lock(false);
         return;
       }
     }
     reset();
     // The old demo is gone either way; if the new one could not open, the start page can.
-    const opened = await startDemo(choice.value()).catch(() => false);
+    const opened = await startDemo(target).catch(() => false);
     window.location.replace(opened ? "/pool" : "/signin");
   });
   box.hidden = true;
@@ -320,8 +349,7 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
   const sampleError = h("p", { class: "danger-text", attrs: { role: "alert" } });
   sample.addEventListener("click", () => {
     const deck = samples();
-    const index = Number(remember(SAMPLE_KEY) ?? "0") % deck.length;
-    remember(SAMPLE_KEY, String(index + 1));
+    const index = nextSample(deck.length);
     sample.disabled = true;
     sampleError.textContent = "";
     // Sent byte for byte as recorded, so the model's answer is found and replayed.
