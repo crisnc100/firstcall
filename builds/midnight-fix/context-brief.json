@@ -1,0 +1,12 @@
+{
+  "mode": "pr",
+  "purpose": "Firstcall demo timing has no closed minute at night, so escalation minutes, the Late clock and the tests agree at any time of day.",
+  "mechanism": "firstcall/seed.py: demo timing opens every team 00:00 to 23:59:59.999999 every day (was 23:59). web/src/front/replay-results.json was regenerated with `firstcall demo replay --seed 11`; only the without-queue business-minute contact median moved (469.0 to 470.0), which no page shows. tests/test_demo_hours.py counts minutes across midnight for every demo team; tests/test_dashboard_business_minutes.py checks the dashboard reports business minutes, not wall minutes, under ordinary hours.",
+  "decisions": "A full-day close value rather than teaching the hours parser a 24:00 end (no new logic). The scripted figures were regenerated, never hand-edited.",
+  "readers": "README.md: people running the demo locally. docs/board.md: people running the demo. Code comments: the next maintainer.",
+  "base": "origin/main",
+  "docMap": [
+    {"behavior": "Demo timing hours", "docs": ["README.md", "docs/board.md"]}
+  ],
+  "untouchable": ["builds/midnight-fix/brief.md", "builds/**/brief.md", "docs/build-log.md", "PRODUCT.md", "evals/**"]
+}
