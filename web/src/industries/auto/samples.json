@@ -1,0 +1,34 @@
+[
+  {
+    "id": "auto-002",
+    "body": "{\"name\": \"Naomi Brooks\", \"phone\": \"\", \"email\": \"naomi.brooks@example.com\", \"option\": \"2027 Linden SUV\", \"message\": \"What is the out-the-door price on the 2027 Linden SUV with all-wheel drive?\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-003",
+    "body": "{\"name\": \"Carlos Vega\", \"phone\": \"(404) 555-0119\", \"email\": \"\", \"option\": \"2027 Millbrook Pickup\", \"message\": \"Can the 2027 Millbrook Pickup tow a 7,000-pound trailer? Looking to test drive one this weekend.\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-005",
+    "body": "{\"name\": \"Gavin Reid\", \"phone\": \"2125550163\", \"email\": \"gavin.reid@example.com\", \"option\": \"\", \"message\": \"Saw the 2027 Millbrook Pickup on your site. What colors are available right now?\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-008",
+    "body": "{\"name\": \"Hector Ruiz\", \"phone\": \"\", \"email\": \"hector.ruiz@example.com\", \"option\": \"Certified 2023 Hawthorne Van\", \"message\": \"Is the Certified 2023 Hawthorne Van still available? We need room for three car seats.\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-014",
+    "body": "{\"name\": \"Walter Simmons\", \"phone\": \"\", \"email\": \"walter.simmons@example.com\", \"option\": \"Pinecrest 60k Maintenance\", \"message\": \"How much is the Pinecrest 60k Maintenance package, and do you have Saturday morning openings?\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-019",
+    "body": "{\"name\": \"Trevor Walsh\", \"phone\": \"\", \"email\": \"trevor.walsh@example.com\", \"option\": \"Pinecrest Auto Financing\", \"message\": \"What APR terms are available through Pinecrest Auto Financing for a 60-month loan with 20 percent down?\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-023",
+    "body": "{\"name\": \"Holly Dawson\", \"phone\": \"\", \"email\": \"holly.dawson@example.com\", \"option\": \"\", \"message\": \"Do you work with out-of-state buyers, and can we handle paperwork before I drive over?\", \"website\": \"\"}"
+  },
+  {
+    "id": "auto-010",
+    "body": "{\"name\": \"Kyle Bennett\", \"phone\": \"6305550181\", \"email\": \"\", \"option\": \"pre-owned 2022 bramwell truck\", \"message\": \"Interested in the Pre-Owned 2022 Bramwell Truck. Has it had one owner or a fleet history?\", \"website\": \"\"}"
+  }
+]

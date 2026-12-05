@@ -1,0 +1,60 @@
+# A made-up dealership group for the demo. Every name, model, address and number is made up;
+# phone numbers use the 555-01xx range, which is reserved for fiction.
+#
+# The rules find an item by its name anywhere in the message, so no item may be a plain word
+# a shopper would write ("sedan", "oil change"), and none may sit inside another's name.
+# Changing an item or team changes every recorded answer's key: record the pack again after.
+order: 3
+label: Auto dealer
+vocabulary: {item: option, items: options, person: shopper}
+world:
+  org:
+    slug: pinecrest
+    name: Pinecrest Motors
+
+  business_hours: &hours
+    days: [mon, tue, wed, thu, fri, sat]
+    open: "08:00"
+    close: "19:00"
+
+  teams:
+    - slug: new
+      name: New Vehicles
+      timezone: America/Chicago
+      business_hours: *hours
+      items: [2027 Alder Sedan, 2027 Linden SUV, 2027 Millbrook Pickup]
+    - slug: used
+      name: Used Vehicles
+      timezone: America/Chicago
+      business_hours: *hours
+      items: [Certified 2024 Sorrel Coupe, Certified 2023 Hawthorne Van, Pre-Owned 2022 Bramwell Truck]
+    - slug: service
+      name: Service
+      timezone: America/Chicago
+      business_hours: *hours
+      items: [Pinecrest Brake Overhaul, Pinecrest 60k Maintenance, Pinecrest Tire Alignment]
+    - slug: finance
+      name: Finance
+      timezone: America/Chicago
+      business_hours: *hours
+      items: [Pinecrest Flex Lease, Pinecrest Trade-In Appraisal, Pinecrest Auto Financing]
+
+  # Auto brokers who write for a client. Their contacts are never a shopper's.
+  agents:
+    - {name: Tessa Galloway, email: tessa@curbsidebrokers.example.com, phone: "+13125550131"}
+    - {name: Victor Osei, email: victor@curbsidebrokers.example.com, phone: "+13125550132"}
+    - {name: Claire Donovan, email: claire@fleetfinders.example.com, phone: "+15125550133"}
+
+  sources:
+    - slug: site-form
+      kind: form
+      auth_method: token
+      honeypot_field: website
+      allowed_origins: ["https://www.pinecrestmotors.example.com"]
+      field_mapping:
+        name: name
+        phone: phone
+        email: email
+        item: option
+        message: message
+      spam_senders: [promo-blast.example.com, seo-rocket.example.com, prize-center.example.com, cheap-meds.example.com]

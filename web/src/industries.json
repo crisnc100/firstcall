@@ -1,4 +1,6 @@
 [
   { "slug": "home", "label": "Home builder", "blurb": "New-home communities, with a sales team for each region." },
-  { "slug": "saas", "label": "Software (SaaS)", "blurb": "Software products and plans, with a sales team for each kind of customer." }
+  { "slug": "saas", "label": "Software (SaaS)", "blurb": "Software products and plans, with a sales team for each kind of customer." },
+  { "slug": "auto", "label": "Auto dealer", "blurb": "New and used vehicles, service and financing, with a team for each department." },
+  { "slug": "insurance", "label": "Insurance agency", "blurb": "Auto, home, life and commercial coverage, with a team for each line." }
 ]

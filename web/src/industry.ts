@@ -4,6 +4,10 @@
 import { api, loadSession, sandbox, type Vocabulary } from "./api";
 import { h } from "./dom";
 import list from "./industries.json";
+import autoRush from "./industries/auto/rushhour.json";
+import autoSamples from "./industries/auto/samples.json";
+import insuranceRush from "./industries/insurance/rushhour.json";
+import insuranceSamples from "./industries/insurance/samples.json";
 import saasRush from "./industries/saas/rushhour.json";
 import saasSamples from "./industries/saas/samples.json";
 import homeRush from "./rushhour.json";
@@ -28,6 +32,8 @@ const HOME_WORDS: Vocabulary = { item: "listing", items: "listings", person: "bu
 const recorded: Record<string, { rushhour: Recorded[]; samples: Recorded[] }> = {
   home: { rushhour: homeRush, samples: homeSamples },
   saas: { rushhour: saasRush, samples: saasSamples },
+  auto: { rushhour: autoRush, samples: autoSamples },
+  insurance: { rushhour: insuranceRush, samples: insuranceSamples },
 };
 
 function current(): string {
