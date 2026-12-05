@@ -1,0 +1,73 @@
+{
+  "rows": [
+    {
+      "behavior": "Auto dealer and Insurance agency packs appear in Pick your business, with their own teams, words and Rush hour cards and samples",
+      "files": [
+        "config/industries/auto.yaml",
+        "config/industries/insurance.yaml",
+        "web/src/industries.json",
+        "web/src/industry.ts",
+        "web/src/industries/auto/rushhour.json",
+        "web/src/industries/auto/samples.json",
+        "web/src/industries/insurance/rushhour.json",
+        "web/src/industries/insurance/samples.json"
+      ],
+      "docs": [
+        {
+          "path": "docs/board.md",
+          "claims": [
+            {
+              "claim": "Pick your business offers Home builder, Software (SaaS), Auto dealer or Insurance agency",
+              "at": "web/src/industries.json:5"
+            },
+            {
+              "claim": "The first team is New Vehicles for Auto dealer",
+              "at": "config/industries/auto.yaml:22"
+            },
+            {
+              "claim": "The first team is Personal Auto for Insurance agency",
+              "at": "config/industries/insurance.yaml:22"
+            },
+            {
+              "claim": "Auto dealer words are option, options, shopper",
+              "at": "config/industries/auto.yaml:9"
+            },
+            {
+              "claim": "Insurance agency words are policy, policies, prospect",
+              "at": "config/industries/insurance.yaml:9"
+            },
+            {
+              "claim": "The contact form's company names include Pinecrest Motors and Harborview Insurance Agency",
+              "at": "config/industries/insurance.yaml:13"
+            },
+            {
+              "claim": "Each of the three non-home packs has 28 Rush hour cards in web/src/industries/<pack>/rushhour.json",
+              "at": "web/src/industry.ts:35"
+            },
+            {
+              "claim": "Samples live in web/src/industries/<pack>/samples.json for the other packs",
+              "at": "web/src/industry.ts:36"
+            }
+          ]
+        },
+        {
+          "path": "README.md",
+          "claims": [
+            {
+              "claim": "Visitors pick a home builder, software company, auto dealer or insurance agency",
+              "at": "web/src/industries.json:5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "behavior": "Made-up website-form messages for the two new packs",
+      "files": [
+        "evals/gold/industries/auto/messages.jsonl",
+        "evals/gold/industries/insurance/messages.jsonl"
+      ],
+      "none": "docs/rerecord.md already says every pack has evals/gold/industries/<pack>/messages.jsonl; the examples and the 36-message count still hold."
+    }
+  ]
+}
