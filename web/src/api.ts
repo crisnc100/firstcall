@@ -247,6 +247,12 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   const raw = body instanceof Blob;
   if (body !== undefined && !raw) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = csrf;
+  // The two writes that act on the cookie's whole demo name the demo this page loaded, so a
+  // tab left open on a replaced demo is refused instead of deleting or filling the new one.
+  // The expiry goes as the status gave it: a Date would drop its microseconds.
+  if (demo && ((method === "DELETE" && path === "/sandbox") || (method === "POST" && path === "/sandbox/intake"))) {
+    headers["X-Firstcall-Demo"] = demo.expires_at;
+  }
   const response = await fetch(`/api${path}`, {
     method,
     headers,
@@ -276,6 +282,11 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     const previous = current.user.id;
     const fresh = await loadSession().catch(() => undefined);
     if (fresh !== undefined && fresh?.user.id !== previous) onSessionChanged?.(fresh);
+  }
+  // 412 only ever means the demo this page loaded was replaced; 409 stays a lost claim race.
+  if (beta && response.status === 412 && path.startsWith("/sandbox")) {
+    const fresh = await loadSession().catch(() => undefined);
+    if (fresh !== undefined) onSessionChanged?.(fresh);
   }
   if (response.status === 401 && path !== "/session") {
     current = null;

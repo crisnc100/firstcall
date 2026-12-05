@@ -51,6 +51,18 @@ MAX_MESSAGES = 200
 SITE_FORM = "site-form"
 JSON_TYPE = "application/json"
 TRAIL_LIMIT = 20
+# The page sends the expiry of the demo it loaded, exactly as the status gave it, on the two
+# writes that act on the cookie's demo as a whole. Another tab may have replaced that demo
+# since, and the shared cookie would then point these writes at the new one.
+DEMO_HEADER = "X-Firstcall-Demo"
+STALE_DEMO = "This demo was replaced in another tab."
+
+
+def _same_demo(headers: Any, row: SandboxSession) -> bool:
+    """False only when the page named a different demo; a request without the header is not
+    checked."""
+    loaded = headers.get(DEMO_HEADER)
+    return loaded is None or loaded == expires_at(row).isoformat()
 
 
 class Persona(BaseModel):
@@ -306,6 +318,8 @@ def sandbox_router(
         with sessions.begin() as db:
             row = find_live(db, request.cookies.get(COOKIE), clock, lock="update")
             if row is not None:
+                if not _same_demo(request.headers, row):
+                    raise HTTPException(412, STALE_DEMO)
                 row.ended_at = clock.now()
         if row is None:
             raise HTTPException(404, "not found")
@@ -318,6 +332,8 @@ def sandbox_router(
             # Intake holds the session row through the count and insert, including across APIs.
             row = find_live(db, token, clock, lock="update")
             if row is not None:
+                if not _same_demo(headers, row):
+                    raise HTTPException(412, STALE_DEMO)
                 source = db.scalar(
                     select(Source).where(Source.org_id == row.org_id, Source.slug == slug)
                 )
