@@ -38,8 +38,10 @@ def test_business_minutes_skip_the_night_a_lead_waited_through(
     )
     assert called.status_code == 201, called.text
 
+    org_id = board.org_id
+    assert org_id is not None
     with sessions() as db:
-        speed = report(db, board.org_id)["speed"]
+        speed = report(db, org_id)["speed"]
     assert speed["claim"]["wall"]["median"] == 920
     assert speed["claim"]["business"]["median"] == 20
     assert speed["contact"]["wall"]["median"] == 950
