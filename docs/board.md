@@ -299,8 +299,8 @@ The visitor can send leads in three ways, with no CRM to connect:
   each for Software, Auto dealer and Insurance agency (`web/src/industries/<pack>/rushhour.json`). Each card shows the
   person's name, the pack's item, the channel (the website form, the only way into a
   demo) and the message. They mix items and teams, some with none named (those go to
-  Unassigned), people who write twice and spam; the non-home packs' cards also hold vendor pitches
-  and an existing customer, which go to the Not-a-lead tray. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
+  Unassigned), people who write twice and spam; the non-home packs' cards also hold an existing
+  customer and, in some packs, vendor pitches, which go to the Not-a-lead tray. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
   and **Start rush hour** sends them over about 30 seconds at uneven gaps, byte for byte as
   recorded, like the samples below. The board and the panel refresh a few seconds after each
   one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
