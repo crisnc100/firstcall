@@ -82,7 +82,7 @@ It builds a demo for the pack the way the beta does, on a throwaway database, so
 carries the same item and team lists as a visitor's. It sends every message to the model once,
 model-only, and saves each answer to the message recordings file above. It then replays every
 message in a fresh demo and stops with an error if any answer is missing, after up to three
-rounds. `--budget` is at most $0.25 for one pack. A pack's 36 messages cost about $0.007; an
+rounds. `--budget` is at most $0.25 for one pack. A pack's 36 messages cost under $0.01 (36 at the per-message price above); an
 answer already recorded is reused at no cost.
 
 Record a pack again after changing its items, teams or messages. An old answer that no longer

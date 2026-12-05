@@ -242,6 +242,14 @@ changed. **Start over as ...** deletes the demo (`DELETE /api/sandbox`) and then
 one for the chosen business. If the delete fails, the demo is kept and the panel says so; if
 the new demo cannot open, the visitor lands on the start screen to try again.
 
+**A tab left open on an old demo.** Pressing **Start over** in one tab replaces the demo the
+cookie points at, and the cookie is shared by every tab. So the page sends the demo's expiry
+string, as the status gave it, in an `X-Firstcall-Demo` header on `DELETE /api/sandbox` and
+`POST /api/sandbox/intake`. If it differs from the cookie's demo, the server answers 412 and
+changes nothing; the page then reloads onto the current demo. A request without the header is
+not checked. Other writes already name ids that belong to one company, so only these two need
+the check.
+
 **Acting as someone.** The **Act as** menu in the page's menu switches the person the
 visitor acts as (`POST /api/sandbox/persona`). Every request then runs as the selected
 person, so a lead the board hides from them stays hidden. Board writes check the demo and the
@@ -301,7 +309,7 @@ The visitor can send leads in three ways, with no CRM to connect:
 
 - **Send a sample lead** sends one of a few of the pack's recorded messages
   (`web/src/samples.json` for Home builder, `web/src/industries/saas/samples.json` for
-  Software), byte for byte. The first three go to the pack's first team, so the persona a
+  Software), byte for byte. The first ones go to the pack's first team, so the persona a
   demo starts as can open them. The sandbox copies the pack's world exactly, so the model's
   recorded answer to that message is found and replayed: no model call, no cost, and no paid
   read counted. In beta, live mode looks for a recorded answer before it calls the model. A
