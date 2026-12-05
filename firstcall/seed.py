@@ -68,7 +68,13 @@ def _teams(session: Session, org: Org, specs: list[dict[str, Any]]) -> dict[str,
         team.business_hours = dict(spec["business_hours"])
         team.escalation = dict(spec.get("escalation", {}))
         if org.demo_timing:
-            team.business_hours = {"days": list(WEEKDAYS), "open": "00:00", "close": "23:59"}
+            # Open to the last microsecond of the day: a 23:59 close would leave a closed
+            # minute each night, in which demo leads stop counting toward Late.
+            team.business_hours = {
+                "days": list(WEEKDAYS),
+                "open": "00:00",
+                "close": "23:59:59.999999",
+            }
             team.escalation = {**team.escalation, **DEMO_MINUTES}
         team.cadence = dict(spec.get("cadence", {}))
         try:

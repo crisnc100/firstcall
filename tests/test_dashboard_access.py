@@ -59,7 +59,7 @@ def test_demo_timing_runs_at_night_on_sunday(
     with sessions() as db:
         team = db.get_one(Team, board.teams["north"])
         assert team.business_hours["open"] == "00:00"
-        assert team.business_hours["close"] == "23:59"
+        assert team.business_hours["close"] == "23:59:59.999999"
         assert len(team.business_hours["days"]) == 7
         assert db.get_one(Org, demo).demo_timing
     board.user("lead@larkspur.example", ["admin"], {"north": "team_lead"})
