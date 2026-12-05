@@ -1,0 +1,5 @@
+{"f1":{"status":"fixed","response":"real"},
+ "f2":{"status":"fixed","response":"real"},
+ "s1":{"status":"fixed","response":"real"},
+ "s2":{"status":"fixed","response":"real"},
+ "x1":{"status":"deferred","reason":"Fixed after the fix check in 7f661a8 (sends carry the identity of the demo their card was picked for; endRush stops pending timers on a session change; tests/test_sandbox_rush_guard_page.py fails on the old code). Its files are reviewed as a slice at the tip.","fix":"7f661a8"}}
