@@ -68,6 +68,13 @@
         "evals/gold/industries/insurance/messages.jsonl"
       ],
       "none": "docs/rerecord.md already says every pack has evals/gold/industries/<pack>/messages.jsonl; the examples and the 36-message count still hold."
+    },
+    {
+      "behavior": "Recorded model answers for the Auto dealer and Insurance packs",
+      "files": [
+        "evals/recordings/claude-haiku-5-5.jsonl"
+      ],
+      "none": "Recorded answers are data; docs/rerecord.md describes recording a pack."
     }
   ]
 }
