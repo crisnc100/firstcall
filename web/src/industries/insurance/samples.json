@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ins-002",
+    "body": "{\"name\": \"Malcolm Grant\", \"phone\": \"\", \"email\": \"malcolm.grant@example.com\", \"policy\": \"Milepost Multi-Driver\", \"message\": \"We are adding our newly licensed teenager next month. How much is Milepost Multi-Driver for three drivers?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-003",
+    "body": "{\"name\": \"Vivian Cho\", \"phone\": \"(404) 555-0119\", \"email\": \"\", \"policy\": \"Clearroad Auto Shield\", \"message\": \"My current auto insurer raised rates at renewal. Can you quote Clearroad Auto Shield with a $500 deductible?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-005",
+    "body": "{\"name\": \"Diane Kowalczyk\", \"phone\": \"2125550163\", \"email\": \"diane.kowalczyk@example.com\", \"policy\": \"\", \"message\": \"Looking to insure a restored weekend convertible kept in a locked garage. Does Wayfarer Classic Auto cover agreed value?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-008",
+    "body": "{\"name\": \"Brian McAllister\", \"phone\": \"\", \"email\": \"brian.mcallister@example.com\", \"policy\": \"Roofline Condo Plan\", \"message\": \"Buying a downtown condo and need interior coverage above the HOA master policy. Can you quote Roofline Condo Plan?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-014",
+    "body": "{\"name\": \"Gregory Shaw\", \"phone\": \"\", \"email\": \"gregory.shaw@example.com\", \"policy\": \"Evergreen Whole Life\", \"message\": \"Interested in permanent coverage. Can you send monthly rates and details for Evergreen Whole Life?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-019",
+    "body": "{\"name\": \"Gloria Tan\", \"phone\": \"\", \"email\": \"gloria.tan@example.com\", \"policy\": \"Workfleet Commercial Auto\", \"message\": \"Our catering company runs four delivery vans. Can we get a quote on Workfleet Commercial Auto?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-023",
+    "body": "{\"name\": \"Philip Tran\", \"phone\": \"\", \"email\": \"philip.tran@example.com\", \"policy\": \"\", \"message\": \"Just relocated to the state and need to set up new coverage. Which carriers do you quote?\", \"website\": \"\"}"
+  },
+  {
+    "id": "ins-010",
+    "body": "{\"name\": \"Dennis Morales\", \"phone\": \"6305550181\", \"email\": \"\", \"policy\": \"hearthguard homeowner\", \"message\": \"Our home renewal with another carrier comes up next month. Looking for a quote on Hearthguard Homeowner.\", \"website\": \"\"}"
+  }
+]

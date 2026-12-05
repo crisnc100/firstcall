@@ -1,0 +1,60 @@
+# A made-up independent insurance agency for the demo. Every name, policy, address and number
+# is made up; phone numbers use the 555-01xx range, which is reserved for fiction.
+#
+# The rules find an item by its name anywhere in the message, so no item may be a plain word
+# a prospect would write ("auto", "homeowners"), and none may sit inside another's name.
+# Changing an item or team changes every recorded answer's key: record the pack again after.
+order: 4
+label: Insurance agency
+vocabulary: {item: policy, items: policies, person: prospect}
+world:
+  org:
+    slug: harborview
+    name: Harborview Insurance Agency
+
+  business_hours: &hours
+    days: [mon, tue, wed, thu, fri]
+    open: "08:30"
+    close: "17:30"
+
+  teams:
+    - slug: auto
+      name: Personal Auto
+      timezone: America/New_York
+      business_hours: *hours
+      items: [Clearroad Auto Shield, Milepost Multi-Driver, Wayfarer Classic Auto]
+    - slug: home
+      name: Home
+      timezone: America/New_York
+      business_hours: *hours
+      items: [Hearthguard Homeowner, Roofline Condo Plan, Threshold Renters Cover]
+    - slug: life
+      name: Life
+      timezone: America/Chicago
+      business_hours: *hours
+      items: [Anchor Term Life, Evergreen Whole Life, Oakridge Legacy Life]
+    - slug: commercial
+      name: Commercial
+      timezone: America/New_York
+      business_hours: *hours
+      items: [Storefront Liability Plus, Workfleet Commercial Auto, Tradesman Tools & Cargo]
+
+  # Lenders and advisors who write for a client. Their contacts are never a prospect's.
+  agents:
+    - {name: Monica Alvarez, email: monica@bridgepointlending.example.com, phone: "+16175550131"}
+    - {name: Graham Pierce, email: graham@bridgepointlending.example.com, phone: "+16175550132"}
+    - {name: Sonia Kapoor, email: sonia@northbrookwealth.example.com, phone: "+14045550133"}
+
+  sources:
+    - slug: site-form
+      kind: form
+      auth_method: token
+      honeypot_field: website
+      allowed_origins: ["https://www.harborviewagency.example.com"]
+      field_mapping:
+        name: name
+        phone: phone
+        email: email
+        item: policy
+        message: message
+      spam_senders: [promo-blast.example.com, seo-rocket.example.com, prize-center.example.com, cheap-meds.example.com]

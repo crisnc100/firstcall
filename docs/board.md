@@ -212,15 +212,17 @@ reverse proxy forwards. Any process refuses to start in beta when the model is l
 README's "Run the hosted beta".
 
 **Starting.** The start screen first asks the visitor to **Pick your business**: Home builder
-(picked by default) or Software (SaaS). **Try the demo** then posts to
+(picked by default), Software (SaaS), Auto dealer or Insurance agency. **Try the demo** then posts to
 `POST /api/sandbox?industry=<slug>`. That builds a new company from the chosen industry pack
 in `config/industries/` with demo timing and an empty board, plus a cast: a salesperson and a
 team lead for each team, and one admin. The visitor starts as the salesperson of the pack's
-first team (North for Home builder, Small Business for Software). An unknown industry gets 400.
+first team (North for Home builder, Small Business for Software, New Vehicles for Auto dealer,
+Personal Auto for Insurance agency). An unknown industry gets 400.
 The demo's industry is stored on its sandbox row, and `GET /api/sandbox` returns it with the
 company name, the first team and the pack's words for an item, several items and the person
 writing in (listing, listings, buyer for Home builder; product, products, prospect for
-Software). The server stores only a SHA-256 hash of a random 32-byte
+Software; option, options, shopper for Auto dealer; policy, policies, prospect for Insurance
+agency). The server stores only a SHA-256 hash of a random 32-byte
 secret. The secret itself goes to the browser as the `__Host-firstcall_sandbox` cookie
 (HttpOnly, Secure, SameSite=Strict, lasting a day). Pressing the button again reuses a live
 demo, whatever business is asked for. A cookie for a demo that is gone gets a new one, within
@@ -233,7 +235,7 @@ item and team lists it carries; any edit there makes the seed-11 recordings miss
 write their world inline. The rules find an item by its name anywhere in a message, so a
 pack's item names are not plain words a person would write, and none sits inside another. A
 pack's website form reads the item from the field named after its own word for an item
-(`listing`, `product`), which is what the contact form sends.
+(`listing`, `product`, `option`, `policy`), which is what the contact form sends.
 
 **Switching business.** Try it shows the demo's business and a **Switch business** button.
 It opens the choice of businesses; picking another one asks "Start over?" and says that this
@@ -293,12 +295,12 @@ short parts, so the board stays the main thing on screen:
 The visitor can send leads in three ways, with no CRM to connect:
 
 - **Rush hour** shows the pack's own recorded messages as small cards: 29 buyer messages from
-  the seed-11 eval set for Home builder (`web/src/rushhour.json`), and 28 made-up prospect
-  messages for Software (`web/src/industries/saas/rushhour.json`). Each card shows the
-  person's name, the listing or product, the channel (the website form, the only way into a
+  the seed-11 eval set for Home builder (`web/src/rushhour.json`), and 28 made-up messages
+  each for Software, Auto dealer and Insurance agency (`web/src/industries/<pack>/rushhour.json`). Each card shows the
+  person's name, the pack's item, the channel (the website form, the only way into a
   demo) and the message. They mix items and teams, some with none named (those go to
-  Unassigned), people who write twice and spam; the Software cards also hold vendor pitches
-  and an existing customer, which go to the Not-a-lead tray. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
+  Unassigned), people who write twice and spam; the non-home packs' cards also hold an existing
+  customer and, in some packs, vendor pitches, which go to the Not-a-lead tray. The visitor ticks up to 15, or presses **Surprise me** for a random 10 to 15,
   and **Start rush hour** sends them over about 30 seconds at uneven gaps, byte for byte as
   recorded, like the samples below. The board and the panel refresh a few seconds after each
   one lands. Demo timing turns an unclaimed lead Late after 1.5 minutes and Very late after
@@ -308,14 +310,15 @@ The visitor can send leads in three ways, with no CRM to connect:
   15 a run keeps one run far inside the demo's 200 messages, so the visitor can run it again.
 
 - **Send a sample lead** sends one of a few of the pack's recorded messages
-  (`web/src/samples.json` for Home builder, `web/src/industries/saas/samples.json` for
-  Software), byte for byte. The first ones go to the pack's first team, so the persona a
+  (`web/src/samples.json` for Home builder, `web/src/industries/<pack>/samples.json` for the
+  other packs), byte for byte. The first ones go to the pack's first team, so the persona a
   demo starts as can open them. The sandbox copies the pack's world exactly, so the model's
   recorded answer to that message is found and replayed: no model call, no cost, and no paid
   read counted. In beta, live mode looks for a recorded answer before it calls the model. A
   sample is never also a Rush hour card, since the second send would be a duplicate.
-- **The contact form** of the made-up company's site (Larkspur Realty, Cobaltline Software)
-  has a name, email, phone, message and a listing or product menu drawn from the demo's own
+- **The contact form** of the made-up company's site (Larkspur Realty, Cobaltline Software,
+  Pinecrest Motors, Harborview Insurance Agency)
+  has a name, email, phone, message and an item menu drawn from the demo's own
   items. An item sends the lead to that item's team; none sends it to Unassigned. The live model reads what was typed,
   within the shared $1 a day cap, and the form says so in one line. Once the cap is reached,
   the rules read it alone, and only then the panel shows "Model limit reached. Try again
@@ -330,8 +333,8 @@ Very late labels move with it, at the demo's 1.5 and 4 minutes. When the visitor
 lead for the first time, the page says how long the claim took from arrival and how it
 sorts: "You claimed Connie Kent in 48 seconds: on time". On time is before the team's Late
 minute, late is from there to its Very late minute, and very late is after that. A lead the
-visitor owns then shows **What a salesperson does next**: contact the buyer (the prospect, in
-a Software demo), write down what
+visitor owns then shows **What a salesperson does next**: contact the buyer (prospect in a
+Software or Insurance agency demo, shopper in an Auto dealer demo), write down what
 they want, and set the outcome. Each step is ticked once the lead records it (a logged
 contact, a note, an outcome other than owned), and each uses the lead page's own controls.
 

@@ -143,3 +143,99 @@ def test_pick_software_claim_a_lead_then_switch_business(
         assert width <= viewport["width"], width
     finally:
         context.close()
+
+
+MORE_SHOTS = Path("builds/more-industries/screenshots")
+
+
+def more_shot(target: Page | Locator, name: str) -> None:
+    MORE_SHOTS.mkdir(parents=True, exist_ok=True)
+    target.screenshot(path=str(MORE_SHOTS / f"{name}.png"))
+
+
+@pytest.mark.parametrize(
+    ("slug", "label", "first_team", "other_team", "lead_a", "lead_b", "item_word", "item_name"),
+    [
+        (
+            "auto",
+            "Auto dealer",
+            "New Vehicles",
+            "Used Vehicles",
+            "Naomi Brooks",
+            "Carlos Vega",
+            "option",
+            "2027 Linden SUV",
+        ),
+        (
+            "insurance",
+            "Insurance agency",
+            "Personal Auto",
+            "Home",
+            "Malcolm Grant",
+            "Vivian Cho",
+            "policy",
+            "Milepost Multi-Driver",
+        ),
+    ],
+    ids=["auto", "insurance"],
+)
+@pytest.mark.parametrize(
+    "viewport",
+    [{"width": 1440, "height": 900}, {"width": 390, "height": 844}],
+    ids=["desktop", "phone"],
+)
+def test_pick_auto_and_insurance_route_a_lead(
+    browser: Browser,
+    beta_url: str,
+    sessions: sessionmaker[Session],
+    clock: FakeClock,
+    viewport: ViewportSize,
+    slug: str,
+    label: str,
+    first_team: str,
+    other_team: str,
+    lead_a: str,
+    lead_b: str,
+    item_word: str,
+    item_name: str,
+) -> None:
+    size = "desktop" if viewport["width"] > 800 else "phone"
+    context = browser.new_context(base_url=beta_url, ignore_https_errors=True, viewport=viewport)
+    try:
+        page = context.new_page()
+        page.goto("/signin")
+        picker = page.get_by_role("group", name="Your business")
+        picker.get_by_role("radio", name=label).check()
+        more_shot(page, f"{size}-{slug}-1-pick")
+        page.get_by_role("button", name="Try the demo").click()
+        expect(page).to_have_url(f"{beta_url}/pool")
+        expect(page.get_by_role("button", name=f"{first_team} Salesperson")).to_be_visible()
+        panel = page.get_by_role("complementary", name="Try it")
+        expect(panel.get_by_text(f"Business: {label}")).to_be_visible()
+        assert demos(sessions) == [(slug, True)]
+
+        sample = panel.get_by_role("button", name="Send a sample lead")
+        for _ in range(4):
+            sample.click()
+            expect(sample).to_be_enabled()
+        drain(sessions, clock, live_reader(sessions, clock, FakeTransport()))
+        page.reload()
+
+        pool = page.locator("main")
+        expect(page.get_by_role("heading", name=f"{first_team} pool")).to_be_visible()
+        expect(pool.get_by_role("listitem").filter(has_text=lead_a)).to_be_visible()
+        expect(pool.get_by_text(lead_b)).to_be_visible()
+        panel.get_by_role("button", name="See all").click()
+        trail = panel.get_by_role("list", name="Your messages")
+        expect(
+            trail.get_by_text(
+                f"New lead in the {first_team} pool: {item_name} is a {first_team} {item_word}."
+            )
+        ).to_be_visible()
+        expect(trail.get_by_text(f"{item_word.title()}: {item_name}").first).to_be_visible()
+        expect(trail.get_by_text(f"Act as a {other_team} person to open the lead.")).to_be_visible()
+        more_shot(page, f"{size}-{slug}-2-routed")
+        width = page.evaluate("document.documentElement.scrollWidth")
+        assert width <= viewport["width"], width
+    finally:
+        context.close()
