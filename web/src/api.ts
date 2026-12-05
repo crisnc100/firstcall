@@ -242,16 +242,19 @@ function readClock(response: Response): void {
 
 /** A Blob (a voice memo) goes as the raw body, and fetch sends its own type as the
  * Content-Type; anything else goes as JSON. */
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(method: string, path: string, body?: unknown, demoId?: string): Promise<Response> {
   const headers: Record<string, string> = {};
   const raw = body instanceof Blob;
   if (body !== undefined && !raw) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = csrf;
-  // The two writes that act on the cookie's whole demo name the demo this page loaded, so a
+  // The two writes that act on the cookie's whole demo name the demo they were made for, so a
   // tab left open on a replaced demo is refused instead of deleting or filling the new one.
-  // The expiry goes as the status gave it: a Date would drop its microseconds.
-  if (demo && ((method === "DELETE" && path === "/sandbox") || (method === "POST" && path === "/sandbox/intake"))) {
-    headers["X-Firstcall-Demo"] = demo.expires_at;
+  // A caller that picked its body earlier passes that demo, since the current one may have
+  // been replaced since. The expiry goes as the status gave it: a Date would drop its
+  // microseconds.
+  const loaded = demoId ?? demo?.expires_at;
+  if (loaded && ((method === "DELETE" && path === "/sandbox") || (method === "POST" && path === "/sandbox/intake"))) {
+    headers["X-Firstcall-Demo"] = loaded;
   }
   const response = await fetch(`/api${path}`, {
     method,
@@ -272,11 +275,13 @@ async function detail(response: Response): Promise<string> {
   }
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let response = await send(method, path, body);
+/** `demoId` names the demo a sandbox write was made for (its expires_at, as given); without
+ * it the demo loaded now is used. */
+export async function api<T>(method: string, path: string, body?: unknown, demoId?: string): Promise<T> {
+  let response = await send(method, path, body, demoId);
   if (!beta && response.status === 403 && method !== "GET") {
     // The token may have rotated (a new sign-in in another tab); fetch it and try once more.
-    if (await loadSession()) response = await send(method, path, body);
+    if (await loadSession()) response = await send(method, path, body, demoId);
   }
   if (beta && response.status === 404 && current && !path.startsWith("/sandbox")) {
     const previous = current.user.id;

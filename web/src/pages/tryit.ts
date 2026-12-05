@@ -183,7 +183,8 @@ function contactForm(onSent: (id: string, repeat: boolean) => void): HTMLElement
       [itemWord]: listing.value,
       message: message.value.trim(),
     };
-    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body)
+    // Sent for the demo whose items the form lists.
+    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body, demo?.expires_at)
       .then((sent) => onSent(sent.message_id, sent.status !== "received"))
       .catch((caught) => {
         error.textContent = caught instanceof ApiError ? caught.detail : "Couldn’t send. Try again.";
@@ -209,6 +210,7 @@ function latestItem(row: TrailRow): HTMLElement[] {
  * new one, so it asks first. */
 function businessSwitch(reset: () => void): HTMLElement {
   const now = sandbox()?.industry ?? "home";
+  const loaded = sandbox()?.expires_at;
   const open = h("button", {
     class: "btn secondary",
     text: "Switch business",
@@ -258,7 +260,7 @@ function businessSwitch(reset: () => void): HTMLElement {
     lock(true);
     error.textContent = "";
     try {
-      await api("DELETE", "/sandbox");
+      await api("DELETE", "/sandbox", undefined, loaded);
     } catch (caught) {
       // A demo that already ended needs no delete; any other failure keeps the demo as it is.
       if (!(caught instanceof ApiError && caught.status === 404)) {
@@ -349,12 +351,13 @@ export function tryItPanel(reset: () => void): { element: HTMLElement; stop: () 
   const sampleError = h("p", { class: "danger-text", attrs: { role: "alert" } });
   sample.addEventListener("click", () => {
     const deck = samples();
+    const loaded = sandbox()?.expires_at;
     const index = nextSample(deck.length);
     sample.disabled = true;
     sampleError.textContent = "";
     // Sent byte for byte as recorded, so the model's answer is found and replayed.
     const body = new Blob([deck[index].body], { type: "application/json" });
-    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body)
+    void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body, loaded)
       .then((reply) => sent(reply.message_id, reply.status !== "received"))
       .catch((caught) => {
         sampleError.textContent = caught instanceof ApiError ? caught.detail : "Couldn’t send. Try again.";

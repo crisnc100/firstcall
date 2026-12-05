@@ -2,7 +2,7 @@
 // over about half a minute, as on a busy morning. The run lives at module level, so it keeps
 // going while the visitor opens a lead to claim it and the panel is drawn again.
 
-import { api, ApiError } from "../api";
+import { api, ApiError, sandbox } from "../api";
 import { announce, h } from "../dom";
 import { rushCards, words } from "../industry";
 import { refreshAll } from "../poller";
@@ -25,6 +25,8 @@ interface Card {
 type Sent = (id: string, repeat: boolean) => void;
 
 interface Run {
+  /** The demo the cards were picked for, as its status gave its expiry. Every send names it. */
+  demo: string;
   total: number;
   arrived: number;
   settled: number;
@@ -85,7 +87,7 @@ function end(current: Run, state: "done" | "stopped", error = ""): void {
 function send(current: Run, card: Card): void {
   // Sent byte for byte as recorded, so the model's answer is found and replayed.
   const body = new Blob([card.body], { type: "application/json" });
-  void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body)
+  void api<{ status: string; message_id: string }>("POST", "/sandbox/intake", body, current.demo)
     .then((reply) => {
       current.arrived += 1;
       sentIds.add(card.id);
@@ -106,7 +108,9 @@ function start(): void {
   const chosen = deck().filter((card) => picked.has(card.id)).slice(0, RUN_LIMIT);
   if (!chosen.length || run?.state === "running") return;
   picked.clear();
-  const current: Run = { total: chosen.length, arrived: 0, settled: 0, timers: [], state: "running", error: "" };
+  const demo = sandbox()?.expires_at;
+  if (!demo) return;
+  const current: Run = { demo, total: chosen.length, arrived: 0, settled: 0, timers: [], state: "running", error: "" };
   run = current;
   const times = arrivals(chosen.length);
   current.timers = chosen.map((card, index) => window.setTimeout(() => send(current, card), times[index]));
@@ -165,6 +169,13 @@ function cardItem(card: Card): { item: HTMLElement; draw: (busy: boolean) => voi
       stamp.hidden = !sentIds.has(card.id);
     },
   };
+}
+
+/** Stop a run's pending sends. Called when the page's demo changes, since the run's cards were
+ * picked for the demo it started in. */
+export function endRush(): void {
+  if (run) end(run, "stopped");
+  changed();
 }
 
 /** The Rush hour button and the section it opens. */

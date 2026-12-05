@@ -8,6 +8,7 @@ import { dashboardPage } from "./pages/dashboard";
 import { detailPage } from "./pages/detail";
 import { inboxPage } from "./pages/inbox";
 import { minePage, poolPage, unassignedPage } from "./pages/lists";
+import { endRush } from "./pages/rushhour";
 import { sandboxStart } from "./pages/sandbox";
 import { tryItPanel } from "./pages/tryit";
 import { rememberRoute, signInPage } from "./pages/signin";
@@ -62,6 +63,8 @@ const ALLOWED: Record<string, (roles: string[], team: boolean) => boolean> = {
 whenSessionChanged((fresh) => {
   if (window.location.pathname === "/signin") return;
   if (beta) {
+    // A Rush hour run outlives the panel, and its cards were picked for the demo now gone.
+    endRush();
     reset();
     window.location.replace(fresh ? homeFor(fresh) : "/signin");
   } else {
